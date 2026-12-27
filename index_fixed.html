@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FleetAccount</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#eef2f7;color:#0f172a}
+button{font:inherit;cursor:pointer;border:0}input,select,textarea{font:inherit;width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;margin:4px 0 12px}
+label{font-size:13px;font-weight:600;color:#475569}
+.btn{background:linear-gradient(135deg,#059669,#0d9488);color:#fff;padding:13px 18px;border-radius:14px;font-weight:700;width:100%}
+.btn2{background:#e2e8f0;color:#0f172a;padding:10px 14px;border-radius:12px;font-weight:600}
+.small{padding:7px 12px;border-radius:10px;font-size:13px;font-weight:700}
+.danger{background:#fee2e2;color:#b91c1c}.ghost{background:#e0f2fe;color:#0369a1}
+.card{background:#fff;border-radius:18px;padding:16px;margin:12px;box-shadow:0 2px 10px rgba(15,23,42,.06)}
+header{background:#0f172a;color:#fff;padding:16px 16px 26px;border-radius:0 0 26px 26px;position:relative}
+.co{font-size:26px;font-weight:800;background:linear-gradient(90deg,#34d399,#38bdf8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.role{display:inline-block;padding:3px 12px;border-radius:99px;font-size:12px;font-weight:700;background:#164e63;color:#a5f3fc}
+.avatar{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#2563eb,#059669);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px}
+.bell{position:absolute;right:16px;top:16px;background:#1e293b;color:#fff;width:48px;height:48px;border-radius:16px;font-size:20px}
+.badge{position:absolute;top:-6px;right:-6px;background:#e11d48;color:#fff;font-size:11px;min-width:20px;height:20px;border-radius:99px;display:flex;align-items:center;justify-content:center;font-weight:800}
+main{padding-bottom:96px;max-width:900px;margin:0 auto}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(3,1fr)}}
+.dash{background:#fff;border-radius:18px;padding:16px;text-align:left;box-shadow:0 2px 10px rgba(15,23,42,.06)}
+.dash b{font-size:22px;display:block;margin-top:6px}.dash span{color:#475569;font-weight:600;font-size:14px}
+nav{position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);display:flex;border-top:1px solid #e2e8f0;z-index:5}
+nav button{flex:1;background:none;padding:8px 2px 12px;font-size:11px;font-weight:600;color:#64748b;position:relative}
+nav button.on{color:#059669}nav .ic{display:block;font-size:20px}
+.row{display:flex;align-items:center;gap:12px}.grow{flex:1}.muted{color:#64748b;font-size:13px}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700}
+.red{background:#fee2e2;color:#b91c1c}.amber{background:#fef3c7;color:#b45309}.green{background:#dcfce7;color:#15803d}.grey{background:#e2e8f0;color:#475569}
+.sheet{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{background:#fff;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:20px}
+@media(min-width:700px){.sheet{align-items:center}.sheet>div{border-radius:24px}}
+.toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:12px 20px;border-radius:14px;z-index:50;font-weight:600}
+.tick{width:34px;height:34px;border-radius:9px;background:#e2e8f0;color:transparent;font-size:18px;font-weight:900;flex:none}
+.tick.on{background:#059669;color:#fff}
+.menu button{width:100%;text-align:left;background:#fff;padding:16px;border-radius:14px;margin:6px 0;font-weight:700;box-shadow:0 1px 6px rgba(15,23,42,.05)}
+h2{margin:16px 12px 4px}h3{margin:8px 0}.err{color:#b91c1c;font-weight:600;margin:8px 0}
+.banner{margin:12px;padding:14px;border-radius:16px;background:#fef3c7;color:#92400e;font-weight:600}
+.search{margin:12px;width:calc(100% - 24px)}
+img.doc{max-width:100%;border-radius:12px}
+</style></head><body><div id="app"></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const AED=n=>'AED '+Number(n||0).toLocaleString('en-US');
+const dubaiToday=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Dubai'});
+let S=null, view='home', detail=null, profileSection=null, accessPerson=null, month=dubaiToday().slice(0,7);
+let lang=localStorage.getItem('fa_lang')||'en';
+const T={en:{home:'Home',trips:'Trips',expense:'Expense',vehicles:'Vehicle List',staff:'Staff',profile:'Profile',dashboard:'Dashboard',salary:'Salary',tripEarn:'Trip Earn',labour:'Labour Earn',fuel:'Fuel',advance:'Advance',fine:'Fine',visa:'Visa Cost',ticket:'Ticket Cost',drivers:'Driver Details',approve:'Approve',login:'Login',register:'Register Company',demo:'Free demo 15 days, then AED 99/month',notifications:'Notifications',noNotif:'No notifications — no expiry near',add:'Add',edit:'Edit',del:'Delete',save:'Save',back:'Back',search:'Search'},
+hi:{home:'होम',trips:'ट्रिप',expense:'खर्च',vehicles:'वाहन सूची',staff:'स्टाफ',profile:'प्रोफ़ाइल',dashboard:'डैशबोर्ड',salary:'वेतन',tripEarn:'ट्रिप कमाई',labour:'मज़दूरी कमाई',fuel:'डीज़ल',advance:'एडवांस',fine:'जुर्माना',visa:'वीज़ा खर्च',ticket:'टिकट खर्च',drivers:'ड्राइवर विवरण',approve:'मंज़ूरी',login:'लॉगिन',register:'कंपनी रजिस्टर करें',demo:'15 दिन मुफ़्त डेमो, फिर AED 99/महीना',notifications:'सूचनाएं',noNotif:'कोई सूचना नहीं',add:'जोड़ें',edit:'बदलें',del:'हटाएं',save:'सेव करें',back:'वापस',search:'खोजें'},
+ta:{home:'முகப்பு',trips:'பயணங்கள்',expense:'செலவு',vehicles:'வாகன பட்டியல்',staff:'பணியாளர்கள்',profile:'சுயவிவரம்',dashboard:'டாஷ்போர்டு',salary:'சம்பளம்',tripEarn:'பயண வருமானம்',labour:'தொழிலாளர் வருமானம்',fuel:'எரிபொருள்',advance:'முன்பணம்',fine:'அபராதம்',visa:'விசா செலவு',ticket:'டிக்கெட் செலவு',drivers:'ஓட்டுநர் விவரம்',approve:'ஒப்புதல்',login:'உள்நுழை',register:'நிறுவனம் பதிவு',demo:'15 நாள் இலவச டெமோ, பிறகு AED 99/மாதம்',notifications:'அறிவிப்புகள்',noNotif:'அறிவிப்பு இல்லை',add:'சேர்',edit:'மாற்று',del:'நீக்கு',save:'சேமி',back:'பின்',search:'தேடு'}};
+const t=k=>(T[lang]&&T[lang][k])||T.en[k]||k;
+async function api(action,body){const r=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
+ const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(d.error||'Error'); return d;}
+function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),2600);}
+function daysLeft(date){if(!date)return null;const today=new Date(dubaiToday()+'T00:00:00');
+ return Math.round((new Date(date+'T00:00:00')-today)/86400000);}
+function expiryBadge(date){const d=daysLeft(date);if(d===null)return '<span class="pill grey">Date not set</span>';
+ if(d<0)return `<span class="pill red">Expired ${-d} days ago</span>`;
+ if(d<=60)return `<span class="pill amber">${d} days left</span>`;
+ return `<span class="pill green">Active · ${d} days left</span>`;}
+function alerts(){if(!S)return[];const out=[];
+ S.vehicles.forEach(v=>['mulkiya','insurance','service'].forEach(k=>{const d=daysLeft(v[k]);
+   if(d!==null&&d<=60)out.push({label:v.number+' · '+v.type,text:k[0].toUpperCase()+k.slice(1)+', '+v[k]+', '+(d<0?'expired '+(-d)+' days ago':d+' days left'),d});}));
+ S.staff.forEach(s=>['passport','visa','licence'].forEach(k=>{const d=daysLeft(s[k]);
+   if(d!==null&&d<=60)out.push({label:s.name,text:k[0].toUpperCase()+k.slice(1)+', '+s[k]+', '+(d<0?'expired '+(-d)+' days ago':d+' days left'),d});}));
+ return out.sort((a,b)=>a.d-b.d);}
+const nameOf=id=>(S.staff.find(s=>s.id===id)||{}).name||'';
+const inMonth=d=>(d||'').startsWith(month);
+const sum=(arr,f)=>arr.reduce((a,x)=>a+(f(x)||0),0);
+/* ---------- auth screens ---------- */
+let authView='login';
+function langSel(){return `<select onchange="lang=this.value;localStorage.setItem('fa_lang',lang);if(S)render();else if(authView==='register')registerScreen();else if(authView==='setup')boot();else loginScreen()" style="width:auto">
+ <option value="en" ${lang==='en'?'selected':''}>English</option>
+ <option value="hi" ${lang==='hi'?'selected':''}>हिन्दी</option>
+ <option value="ta" ${lang==='ta'?'selected':''}>தமிழ்</option></select>`;}
+async function boot(){
+ try{ const st=await api('status'); if(!st.setup) return setupScreen(st);
+  try{ S=await api('state'); render(); }catch(e){ loginScreen(); }
+ }catch(e){ $('#app').innerHTML='<div class="card">Server starting… please wait.</div>'; setTimeout(boot,4000); }
+}
+function authShell(inner){$('#app').innerHTML=`<header><div class="co">FleetAccount</div>
+ <div class="muted" style="color:#94a3b8">Transport company accounts, simple.</div>
+ <div style="position:absolute;right:16px;top:16px">${langSel()}</div></header><main>${inner}</main>`;}
+function setupScreen(st){authView='setup';authShell(`<div class="card"><h3>First setup</h3>
+ ${st.persistent?'':'<div class="banner">Warning: DATABASE_URL is not set. Data will be lost on redeploy. Add Neon DATABASE_URL in Render first (see README).</div>'}
+ <label>Company name</label><input id="co" value="Obaid Al Mansoori">
+ <label>Owner name</label><input id="on"><label>Owner PIN</label><input id="op" type="password" inputmode="numeric">
+ <label>Admin name</label><input id="an"><label>Admin PIN</label><input id="ap" type="password" inputmode="numeric">
+ <label>Phone / WhatsApp</label><input id="ph">
+ <div class="err" id="e"></div><button class="btn" onclick="doSetup()">Create</button></div>`);}
+async function doSetup(){try{const r=await api('setup',{companyName:$('#co').value,ownerName:$('#on').value,ownerPin:$('#op').value,
+ adminName:$('#an').value,adminPin:$('#ap').value,phone:$('#ph').value});
+ toast('Ready. Company Code: '+r.code); loginScreen();}catch(e){$('#e').textContent=e.message;}}
+function loginScreen(){authView='login';authShell(`<div class="card">
+ <label>Company Code</label><input id="code" placeholder="Old users: leave blank">
+ <label>Name</label><input id="name"><label>PIN</label><input id="pin" type="password" inputmode="numeric">
+ <div class="err" id="e"></div><button class="btn" onclick="doLogin()">${t('login')}</button>
+ <p class="muted" style="text-align:center">${t('demo')}</p>
+ <button class="btn2" style="width:100%" onclick="registerScreen()">${t('register')}</button></div>`);}
+async function doLogin(){try{await api('login',{code:$('#code').value,name:$('#name').value,pin:$('#pin').value});
+ S=await api('state');view='home';detail=null;render();}catch(e){$('#e').textContent=e.message;}}
+function registerScreen(){authView='register';authShell(`<div class="card"><h3>${t('register')}</h3>
+ <p class="muted">${t('demo')}</p>
+ <label>Company name</label><input id="co"><label>Your name (Admin)</label><input id="an">
+ <label>Phone / WhatsApp</label><input id="ph">
+ <label>PIN</label><input id="p1" type="password" inputmode="numeric">
+ <label>Confirm PIN</label><input id="p2" type="password" inputmode="numeric">
+ <div class="err" id="e"></div><button class="btn" onclick="doRegister()">${t('register')}</button>
+ <p><button class="btn2" style="width:100%" onclick="loginScreen()">${t('back')}</button></p></div>`);}
+async function doRegister(){if($('#p1').value!==$('#p2').value){$('#e').textContent='PIN does not match';return;}
+ try{const r=await api('register',{companyName:$('#co').value,adminName:$('#an').value,phone:$('#ph').value,pin:$('#p1').value});
+ alert('Registered! Your Company Code: '+r.code+'\nFree demo: 15 days. Keep this code safe.');
+ loginScreen();}catch(e){$('#e').textContent=e.message;}}
+
+/* ---------- main render ---------- */
+const DASHDEF=[['salary','salary'],['trip','tripEarn'],['labour','labour'],['fuel','fuel'],['expense','expense'],
+ ['advance','advance'],['fine','fine'],['visa','visa'],['ticket','ticket'],['vehicles','vehicles'],['drivers','drivers'],['approve','approve']];
+function dashTotal(k){const tr=S.trips.filter(x=>inMonth(x.date)), ex=S.expenses.filter(x=>inMonth(x.date));
+ const et=ty=>sum(ex.filter(e=>ty.includes(e.type)),e=>e.amount);
+ switch(k){case 'salary':return AED(sum(S.staff.filter(s=>s.active),s=>s.salary));
+  case 'trip':return AED(sum(tr,x=>x.rate||0));
+  case 'labour':return AED(et(['labour','night']));
+  case 'fuel':return AED(et(['fuel']));
+  case 'expense':return AED(et(['maintenance','room','salik','parking','other']));
+  case 'advance':return AED(et(['advance']));
+  case 'fine':return AED(sum(S.expenses.filter(e=>e.type==='fine'&&(e.date||'').slice(0,7)<=month),e=>Math.max(0,e.amount-(e.paidAmount||0))));
+  case 'visa':return AED(et(['visa']));case 'ticket':return AED(et(['ticket']));
+  case 'vehicles':return S.vehicles.length;
+  case 'drivers':return S.staff.filter(s=>s.role==='Driver').length;
+  case 'approve':return S.trips.filter(x=>x.rate==null&&!x.cashHidden).length;}}
+function canSee(k){return S.me.role==='Admin'||!!(S.me.dash&&S.me.dash[k]&&S.me.dash[k].see);}
+function canEdit(k){return S.me.role==='Admin'||!!(S.me.dash&&S.me.dash[k]&&S.me.dash[k].edit);}
+function render(){
+ if(!S)return loginScreen();
+ const plan=S.company.plan, al=alerts();
+ const newCount=(S.newCompanies||[]).length;
+ let body='';
+ if(plan.status==='expired') body=`<div class="card" style="text-align:center"><h3>Demo / plan expired</h3>
+   <p>Please contact FleetAccount to activate.</p><p><b>AED 99/month</b></p>
+   <button class="btn2" onclick="logout()">Logout</button></div>`;
+ else if(detail) body=detailView(detail);
+ else if(view==='home') body=homeView(newCount);
+ else if(view==='trips') body=tripsView();
+ else if(view==='expense') body=expenseView();
+ else if(view==='vehicles') body=vehiclesView();
+ else if(view==='staff') body=staffView();
+ else if(view==='profile') body=profileView(newCount);
+ $('#app').innerHTML=`<header><div class="muted" style="color:#94a3b8">${new Date().toLocaleDateString('en-GB')}</div>
+  <div class="co">${esc(S.company.name)}</div>
+  <div class="row" style="margin-top:10px"><div class="avatar">${esc(S.me.name[0]||'?')}</div>
+  <div><b>${esc(S.me.name)}</b><br><span class="role">${esc(S.me.role)}</span></div></div>
+  <button class="bell" onclick="notifSheet()">🔔${al.length+newCount?`<span class="badge">${al.length+newCount}</span>`:''}</button></header>
+  <main>${plan.status==='demo'?`<div class="banner">Free demo: ${plan.daysLeft} days left. Then AED 99/month.</div>`:''}
+  ${!S.persistent?'<div class="banner">Warning: database not connected (DATABASE_URL missing). Data may be lost.</div>':''}
+  ${body}</main>
+  <nav>${[['home','🏠'],['trips','🚚'],['expense','🧾'],['vehicles','🚛'],['staff','👥'],['profile','👤']]
+   .map(([v,ic])=>`<button class="${view===v&&!detail?'on':''}" onclick="go('${v}')"><span class="ic">${ic}</span>${t(v==='vehicles'?'vehicles':v)}${v==='staff'&&al.length?`<span class="badge">${al.length}</span>`:''}</button>`).join('')}</nav>`;
+}
+function go(v){view=v;detail=null;profileSection=null;accessPerson=null;render();window.scrollTo(0,0);}
+function homeView(newCount){
+ const cards=DASHDEF.filter(([k])=>canSee(k)).map(([k,label])=>
+  `<button class="dash" onclick="detail='${k}';render();window.scrollTo(0,0)"><span>${t(label)}</span><b>${dashTotal(k)}</b></button>`).join('');
+ const nc=(S.newCompanies||[]).map(c=>`<div class="card"><b>New company registered</b><br>${esc(c.name)}<br>
+   <span class="muted">${esc(c.phone)} · ${new Date(c.createdAt).toLocaleDateString('en-GB')} · demo ends ${c.plan.end?new Date(c.plan.end).toLocaleDateString('en-GB'):''}</span></div>`).join('');
+ return `<h2>${t('dashboard')}</h2>
+  <div class="row" style="margin:0 12px"><button class="btn2" onclick="shiftMonth(-1)">◀</button>
+  <b class="grow" style="text-align:center">${new Date(month+'-02').toLocaleDateString('en-GB',{month:'long',year:'numeric'})}</b><button class="btn2" onclick="shiftMonth(1)">▶</button></div>
+  ${nc}<div class="grid">${cards}</div>`;
+}
+function shiftMonth(n){const[y,m]=month.split('-').map(Number);const d=new Date(y,m-1+n,1);
+ month=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');render();}
+function notifSheet(){const al=alerts();const nc=S.newCompanies||[];
+ sheet(`<h3>${t('notifications')}</h3>
+ ${nc.map(c=>`<div class="card" style="margin:8px 0"><b>New company registered</b><br>${esc(c.name)} · ${esc(c.phone)}</div>`).join('')}
+ ${al.length?`<p class="muted">Expiry alerts ${al.length}</p>`+al.map(a=>
+   `<div class="card" style="margin:8px 0"><b>${esc(a.label)}</b><br><span class="muted">${esc(a.text)}</span></div>`).join('')
+  :(!nc.length?`<p>${t('noNotif')}</p>`:'')}
+ <button class="btn2" style="width:100%" onclick="closeSheet()">${t('back')}</button>`);}
+function sheet(html){closeSheet();const d=document.createElement('div');d.className='sheet';d.id='sheet';
+ d.innerHTML=`<div>${html}</div>`;d.onclick=e=>{if(e.target===d)closeSheet();};document.body.appendChild(d);}
+function closeSheet(){const s=$('#sheet');if(s)s.remove();}
+async function logout(){await api('logout');S=null;loginScreen();}
+
+/* ---------- lists ---------- */
+function tripCard(x){const mine=S.me.role==='Driver';
+ return `<div class="card"><div class="row"><div class="grow"><b>${esc(x.from)} → ${esc(x.to)}</b><br>
+ <span class="muted">${esc(nameOf(x.driverId))} · ${esc(x.date)} ${esc(x.time||'')} ${x.customer?'· '+esc(x.customer):''}</span><br>
+ ${x.rate==null?'<span class="pill amber">Rate pending</span>':x.cashHidden?'<span class="pill grey">Cash at month-end</span>':
+ `<b>${AED(x.rate)}</b> <span class="pill ${x.paid?'green':'amber'}">${x.paid?'Paid':'Pending'}</span>`}
+ ${x.photo?`<br><img class="doc" src="${x.photo}">`:''}</div>
+ <div>${(mine?x.rate==null&&!x.cashHidden:(canEdit('trip')||S.me.canApprove))?`<button class="small ghost" onclick="tripForm('${x.id}')">${t('edit')}</button>
+ <button class="small danger" onclick="del('trips','${x.id}')">${t('del')}</button>`:''}</div></div></div>`;}
+function tripsView(){const list=S.trips.filter(x=>inMonth(x.date));
+ return `<h2>${t('trips')} (${list.length})</h2>
+ ${(S.me.role==='Driver'?S.me.applies&&S.me.applies.trip:(canEdit('trip')||S.me.canApprove))?`<div style="margin:12px"><button class="btn" onclick="tripForm()">+ ${t('add')} Trip</button></div>`:''}
+ ${list.map(tripCard).join('')||'<div class="card">No trips this month.</div>'}`;}
+const EXPTYPES=[['fuel','Fuel'],['maintenance','Vehicle maintenance'],['labour','Labour'],['night','Night Duty'],
+ ['fine','Traffic fine'],['room','Room rent'],['visa','Visa cost'],['ticket','Ticket cost'],['advance','Advance'],
+ ['salik','Salik'],['parking','Parking'],['other','Other']];
+function expCanEdit(e){if(S.me.role==='Admin')return true;
+ if(S.me.role==='Driver')return e.personId===S.me.id&&['fuel','maintenance','salik','parking'].includes(e.type);
+ const map={fuel:'fuel',labour:'labour',night:'labour',fine:'fine',visa:'visa',ticket:'ticket',advance:'advance'};
+ return canEdit(map[e.type]||'expense');}
+function expCard(e){return `<div class="card"><div class="row"><div class="grow">
+ <b>${esc((EXPTYPES.find(x=>x[0]===e.type)||[])[1]||e.type)} · ${AED(e.amount)}</b><br>
+ <span class="muted">${esc(nameOf(e.personId))} · ${esc(e.date)} ${esc(e.note||'')}
+ ${e.type==='fine'?'· Balance '+AED(Math.max(0,e.amount-(e.paidAmount||0))):''}
+ ${e.km?'· '+e.km+' km':''}${e.litres?' · '+e.litres+' L':''}</span>
+ ${e.photo?`<br><img class="doc" src="${e.photo}">`:''}</div>
+ <div>${expCanEdit(e)?`<button class="small ghost" onclick="expForm('${e.id}')">${t('edit')}</button>
+ <button class="small danger" onclick="del('expenses','${e.id}')">${t('del')}</button>`:''}</div></div></div>`;}
+function expenseView(){const list=S.expenses.filter(x=>inMonth(x.date));
+ return `<h2>${t('expense')}</h2>${(S.me.role==='Driver'||canEdit('expense')||canEdit('fuel'))?`<div style="margin:12px"><button class="btn" onclick="expForm()">+ ${t('add')}</button></div>`:''}
+ ${list.map(expCard).join('')||'<div class="card">No entries this month.</div>'}`;}
+function vehicleStatus(v){const ds=['mulkiya','insurance','service'].map(k=>daysLeft(v[k])).filter(d=>d!==null);
+ if(ds.some(d=>d<0))return 'expired'; if(ds.some(d=>d<=60))return 'soon'; return 'valid';}
+function vehiclesView(hideTitle){const q=(window._vq||'').toLowerCase();
+ const all=S.vehicles, list=all.filter(v=>(v.number+' '+nameOf(v.driverId)).toLowerCase().includes(q));
+ const c=s=>all.filter(v=>vehicleStatus(v)===s).length;
+ return `${hideTitle?'':`<h2>${t('vehicles')}</h2>`}
+ <div class="card"><b>Total Vehicles: ${all.length}</b><br>
+ <span class="pill red">Expired: ${c('expired')}</span> <span class="pill amber">Expiring Soon: ${c('soon')}</span>
+ <span class="pill green">Valid: ${c('valid')}</span></div>
+ <input class="search" placeholder="${t('search')} vehicle no. or driver…" value="${esc(window._vq||'')}"
+   oninput="window._vq=this.value;render();const i=document.querySelector('.search');i.focus();i.setSelectionRange(i.value.length,i.value.length)">
+ ${canEdit('vehicles')?`<div style="margin:12px"><button class="btn" onclick="vehicleForm()">+ Add Vehicle</button></div>`:''}
+ ${list.map(v=>`<div class="card"><b style="font-size:20px">${esc(v.number)}</b><br>
+  <span class="muted">${esc(v.type)}${v.driverId?' · '+esc(nameOf(v.driverId)):''}</span>
+  ${[['Mulkiya',v.mulkiya],['Insurance',v.insurance],['Service / Oil change',v.service]].map(([l,d])=>
+   `<div class="row" style="margin-top:6px"><span class="grow">${l}: ${esc(d||'—')}</span>${expiryBadge(d)}</div>`).join('')}
+  <div class="row" style="margin-top:12px;gap:8px">
+   <button class="btn2 grow" onclick="viewDocs('${v.id}')">View Docs</button>
+   ${canEdit('vehicles')?`<button class="btn2 grow" onclick="vehicleForm('${v.id}')">${t('edit')}</button>
+   <button class="small danger" onclick="del('vehicles','${v.id}')">${t('del')}</button>`:''}</div></div>`).join('')
+  ||'<div class="card">No vehicles.</div>'}`;}
+function viewDocs(id){const v=S.vehicles.find(x=>x.id===id);
+ const show=(label,doc)=>`<h3>${label}</h3>${!doc?'<p class="muted">No document</p>':
+  doc.startsWith('data:application/pdf')?`<a class="btn2" style="display:block;text-align:center" href="${doc}" download="${label}.pdf">Open PDF</a>`
+  :`<img class="doc" src="${doc}">`}`;
+ sheet(`<h3>${esc(v.number)} — Documents</h3>${(!v.mulkiyaDoc&&!v.insuranceDoc)?'<p>No documents</p>':show('Mulkiya',v.mulkiyaDoc)+show('Insurance',v.insuranceDoc)}
+ <p><button class="btn2" style="width:100%" onclick="closeSheet()">${t('back')}</button></p>`);}
+function staffCard(s){return `<div class="card"><div class="row">
+ <div class="avatar">${esc(s.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase())}</div>
+ <div class="grow"><b>${esc(s.name)}</b> <span class="pill ${s.active?'green':'grey'}">${s.active?'Active':'Inactive'}</span><br>
+ <span class="muted">${esc(s.role)}${s.vehicleId?' · '+esc((S.vehicles.find(v=>v.id===s.vehicleId)||{}).number||''):''}</span>
+ ${[['Passport',s.passport],['Visa',s.visa],['Licence',s.licence]].map(([l,d])=>d?
+  `<div class="row" style="margin-top:4px"><span class="grow muted">${l}: ${esc(d)}</span>${expiryBadge(d)}</div>`:'').join('')}
+ </div>${S.me.role==='Admin'?`<div><button class="small ghost" onclick="staffForm('${s.id}')">${t('edit')}</button>
+ <button class="small danger" onclick="del('staff','${s.id}')">${t('del')}</button></div>`:''}</div></div>`;}
+function staffView(){const q=(window._sq||'').toLowerCase();
+ const order={Owner:0,Admin:1,Manager:2,Driver:3,Helper:4};
+ const list=[...S.staff].sort((a,b)=>order[a.role]-order[b.role]||a.name.localeCompare(b.name))
+  .filter(s=>s.name.toLowerCase().includes(q));
+ return `<h2>${t('staff')}</h2>
+ <input class="search" placeholder="${t('search')}…" value="${esc(window._sq||'')}"
+  oninput="window._sq=this.value;render();const i=document.querySelector('.search');i.focus();i.setSelectionRange(i.value.length,i.value.length)">
+ ${S.me.role==='Admin'?`<div style="margin:12px"><button class="btn" onclick="staffForm()">+ Add Staff</button></div>`:''}
+ ${list.map(staffCard).join('')}`;}
+
+/* ---------- dashboard detail ---------- */
+function detailView(k){
+ const label=t((DASHDEF.find(d=>d[0]===k)||[])[1]||k);
+ let body='';
+ const ex=S.expenses.filter(x=>inMonth(x.date));
+ if(k==='salary'){body=S.staff.filter(s=>s.active).map(s=>{const fine=sum(S.expenses.filter(e=>e.type==='fine'&&e.personId===s.id&&(e.date||'').slice(0,7)<=month),e=>Math.max(0,e.amount-(e.paidAmount||0)));
+   const adv=sum(ex.filter(e=>e.type==='advance'&&e.personId===s.id),e=>e.amount);
+   return `<div class="card"><b>${esc(s.name)}</b> <span class="muted">${esc(s.role)}</span><br>
+   Salary ${AED(s.salary)} − Fine ${AED(fine)} − Advance ${AED(adv)} = <b>${AED(s.salary-fine-adv)}</b>
+   ${S.me.role==='Admin'?`<div style="margin-top:8px"><button class="small ghost" onclick="staffForm('${s.id}')">${t('edit')}</button>
+   <button class="small danger" onclick="del('staff','${s.id}')">${t('del')}</button></div>`:''}</div>`;}).join('')+
+   (S.me.role==='Admin'?`<div style="margin:12px"><button class="btn" onclick="staffForm()">+ Add Staff</button></div>`:'');}
+ else if(k==='trip'){body=(canEdit('trip')||S.me.canApprove?`<div style="margin:12px"><button class="btn" onclick="tripForm()">+ Add Trip</button></div>`:'')+
+   S.trips.filter(x=>inMonth(x.date)).map(tripCard).join('');}
+ else if(k==='labour'){const l=ex.filter(e=>e.type==='labour'),n=ex.filter(e=>e.type==='night');
+   body=`<div class="card">Labour ${AED(sum(l,e=>e.amount))} · Night Duty ${AED(sum(n,e=>e.amount))} · <b>Total ${AED(sum([...l,...n],e=>e.amount))}</b></div>
+   ${canEdit('labour')?`<div style="margin:12px"><button class="btn" onclick="expForm(null,'labour')">+ Add</button></div>`:''}`+[...l,...n].map(expCard).join('');}
+ else if(k==='vehicles'){body=vehiclesView(true);}
+ else if(k==='drivers'){body=(S.me.role==='Admin'?`<div style="margin:12px"><button class="btn" onclick="staffForm()">+ Add Driver</button></div>`:'')+(S.staff.filter(s=>s.role==='Driver').map(staffCard).join('')||'<div class="card">No drivers.</div>');}
+ else if(k==='approve'){const p=S.trips.filter(x=>x.rate==null&&!x.cashHidden);
+   body=(canEdit('trip')||S.me.canApprove?`<div style="margin:12px"><button class="btn" onclick="tripForm()">+ Add Trip</button></div>`:'')+(p.length?p.map(x=>`<div class="card"><b>${esc(x.from)} → ${esc(x.to)}</b><br>
+    <span class="muted">${esc(nameOf(x.driverId))} · ${esc(x.date)}</span>
+    <label>Rate (AED)</label><input id="rate_${x.id}" type="number">
+    <label>Customer / Company</label><input id="cust_${x.id}" value="${esc(x.customer||'')}">
+    <button class="btn" onclick="approve('${x.id}')">Approve</button></div>`).join('')
+    :'<div class="card">No pending approvals</div>');}
+ else {const map={fuel:['fuel'],expense:['maintenance','room','salik','parking','other'],
+   advance:['advance'],fine:['fine'],visa:['visa'],ticket:['ticket']};
+   const list=k==='fine'?S.expenses.filter(e=>e.type==='fine'&&(e.date||'').slice(0,7)<=month&&(inMonth(e.date)||e.amount-(e.paidAmount||0)>0)):ex.filter(e=>map[k].includes(e.type));
+   body=(k==='expense'?`<div class="card">Fuel ${AED(sum(list.filter(e=>e.type==='fuel'),e=>e.amount))} · Total ${AED(sum(list,e=>e.amount))}</div>`:'')+
+   (canEdit(k)?`<div style="margin:12px"><button class="btn" onclick="expForm(null,'${map[k][0]}')">+ Add</button></div>`:'')+
+   list.map(expCard).join('');}
+ return `<div style="margin:12px"><button class="btn2" onclick="detail=null;render()">← ${t('back')}</button></div>
+ <h2>${label} · ${dashTotal(k)}</h2>${body}`;
+}
+async function approve(id){try{await api('approveTrip',{id,rate:$('#rate_'+id).value,customer:$('#cust_'+id).value});
+ await refresh();toast('Approved');}catch(e){toast(e.message);}}
+async function refresh(){S=await api('state');render();}
+async function del(kind,id,close){if(!confirm('Delete this entry?'))return;
+ try{await api('remove',{kind,id});if(close)closeSheet();await refresh();toast('Deleted');}catch(e){toast(e.message);}}
+
+/* ---------- forms ---------- */
+const today=dubaiToday;
+function personOptions(sel,applyKey){return S.staff.filter(s=>s.active&&(!applyKey||!s.applies||s.applies[applyKey]))
+ .map(s=>`<option value="${s.id}" ${s.id===sel?'selected':''}>${esc(s.name)} (${esc(s.role)})</option>`).join('');}
+function vehicleOptions(sel){return `<option value="">—</option>`+S.vehicles.map(v=>
+ `<option value="${v.id}" ${v.id===sel?'selected':''}>${esc(v.number)}</option>`).join('');}
+function readFile(input,cb){const f=input.files[0];if(!f)return cb('');
+ if(f.size>2_000_000){toast('File too big (max 2MB)');input.value='';return;}
+ if(f.type.startsWith('image/')){const img=new Image();img.onload=()=>{URL.revokeObjectURL(img.src);const c=document.createElement('canvas');
+   const scale=Math.min(1,1200/img.width);c.width=img.width*scale;c.height=img.height*scale;
+   c.getContext('2d').drawImage(img,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',0.75));};
+  img.onerror=()=>toast('Could not read photo');img.src=URL.createObjectURL(f);}
+ else{const r=new FileReader();r.onload=()=>cb(r.result);r.readAsDataURL(f);}}
+let _photo='',_doc1='',_doc2='';
+function tripForm(id){const x=S.trips.find(v=>v.id===id)||{};_photo=x.photo||'';
+ const driver=S.me.role==='Driver';
+ sheet(`<h3>${id?t('edit'):t('add')} Trip</h3>
+ ${driver?'':`<label>Driver</label><select id="f_driver">${personOptions(x.driverId,'trip')}</select>`}
+ <label>From</label><input id="f_from" value="${esc(x.from||'')}">
+ <label>To</label><input id="f_to" value="${esc(x.to||'')}">
+ <label>Date</label><input id="f_date" type="date" value="${esc(x.date||today())}">
+ <label>Time</label><input id="f_time" type="time" value="${esc(x.time||'')}">
+ ${driver?'<p class="muted">Rate will be set by Admin/Manager.</p>':`
+ <label>Rate (AED)</label><input id="f_rate" type="number" value="${x.rate??''}">
+ <label>Customer / Company</label><input id="f_cust" value="${esc(x.customer||'')}">
+ <label><input type="checkbox" id="f_paid" style="width:auto" ${x.paid?'checked':''}> Paid</label>`}
+ <label>Photo</label><input type="file" accept="image/*" onchange="readFile(this,v=>_photo=v)">
+ <div class="err" id="e"></div>
+ <button class="btn" onclick="saveTrip('${id||''}')">${t('save')}</button>`);}
+async function saveTrip(id){const driver=S.me.role==='Driver';
+ if(!$('#f_from').value.trim()||!$('#f_to').value.trim()||!$('#f_date').value){$('#e').textContent='From, To and Date required';return;}
+ const item={id:id||undefined,from:$('#f_from').value,to:$('#f_to').value,date:$('#f_date').value,
+  time:$('#f_time').value,photo:_photo};
+ if(!driver){item.driverId=$('#f_driver').value;item.rate=$('#f_rate').value;
+  item.customer=$('#f_cust').value;item.paid=$('#f_paid').checked;}
+ try{await api('save',{kind:'trips',item});closeSheet();await refresh();toast('Saved');}
+ catch(e){$('#e').textContent=e.message;}}
+function expForm(id,type){const x=S.expenses.find(v=>v.id===id)||{type:type||'fuel'};_photo=x.photo||'';
+ const types=S.me.role==='Driver'?EXPTYPES.filter(([k])=>['fuel','maintenance','salik','parking'].includes(k)):EXPTYPES;
+ sheet(`<h3>${id?t('edit'):t('add')}</h3>
+ <label>Type</label><select id="f_type">${types.map(([k,l])=>`<option value="${k}" ${k===x.type?'selected':''}>${l}</option>`).join('')}</select>
+ ${S.me.role==='Driver'?'':`<label>Person</label><select id="f_person">${personOptions(x.personId)}</select>`}
+ <label>Vehicle</label><select id="f_vehicle">${vehicleOptions(x.vehicleId)}</select>
+ <label>Amount (AED)</label><input id="f_amt" type="number" value="${x.amount??''}">
+ <label>Date</label><input id="f_date" type="date" value="${esc(x.date||today())}">
+ <label>Paid amount (fine only)</label><input id="f_paidamt" type="number" value="${x.paidAmount||0}">
+ <label>Odometer km (fuel)</label><input id="f_km" type="number" value="${x.km||''}">
+ <label>Litres (fuel)</label><input id="f_litres" type="number" value="${x.litres||''}">
+ <label>Note</label><input id="f_note" value="${esc(x.note||'')}">
+ <label>Photo</label><input type="file" accept="image/*" onchange="readFile(this,v=>_photo=v)">
+ <div class="err" id="e"></div><button class="btn" onclick="saveExp('${id||''}')">${t('save')}</button>`);}
+async function saveExp(id){if($('#f_amt').value===''||Number($('#f_amt').value)<0||!$('#f_date').value){$('#e').textContent='Amount and Date required';return;}
+ const item={id:id||undefined,type:$('#f_type').value,vehicleId:$('#f_vehicle').value,
+ amount:$('#f_amt').value,date:$('#f_date').value,paidAmount:$('#f_paidamt').value,km:$('#f_km').value,
+ litres:$('#f_litres').value,note:$('#f_note').value,photo:_photo};
+ if(S.me.role!=='Driver')item.personId=$('#f_person').value;
+ try{await api('save',{kind:'expenses',item});closeSheet();await refresh();toast('Saved');}
+ catch(e){$('#e').textContent=e.message;}}
+function vehicleForm(id){const v=S.vehicles.find(x=>x.id===id)||{};_doc1=v.mulkiyaDoc||'';_doc2=v.insuranceDoc||'';
+ sheet(`<h3>${id?t('edit'):t('add')} Vehicle</h3>
+ <label>Vehicle number</label><input id="f_num" value="${esc(v.number||'')}">
+ <label>Type</label><select id="f_type">${['Car','3 Ton','10 Ton','Truck','Trailer'].map(x=>
+  `<option ${x===v.type?'selected':''}>${x}</option>`).join('')}</select>
+ <label>Assigned driver</label><select id="f_driver"><option value="">—</option>${S.staff.filter(x=>x.active&&x.role==='Driver').map(x=>`<option value="${x.id}" ${x.id===v.driverId?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
+ <label>Mulkiya expiry</label><input id="f_mul" type="date" value="${esc(v.mulkiya||'')}">
+ <label>Insurance expiry</label><input id="f_ins" type="date" value="${esc(v.insurance||'')}">
+ <label>Service / oil change due</label><input id="f_ser" type="date" value="${esc(v.service||'')}">
+ <label>Service due km</label><input id="f_serkm" type="number" value="${v.serviceKm||''}">
+ <label>Mulkiya document (photo/PDF)</label><input type="file" accept="image/*,application/pdf" onchange="readFile(this,v=>_doc1=v)">
+ <label>Insurance document (photo/PDF)</label><input type="file" accept="image/*,application/pdf" onchange="readFile(this,v=>_doc2=v)">
+ <div class="err" id="e"></div><button class="btn" onclick="saveVehicle('${id||''}')">${t('save')}</button>`);}
+async function saveVehicle(id){if(!$('#f_num').value.trim()){$('#e').textContent='Vehicle number required';return;}
+ const item={id:id||undefined,number:$('#f_num').value,type:$('#f_type').value,
+ driverId:$('#f_driver').value,mulkiya:$('#f_mul').value,insurance:$('#f_ins').value,service:$('#f_ser').value,
+ serviceKm:$('#f_serkm').value,mulkiyaDoc:_doc1,insuranceDoc:_doc2};
+ try{await api('save',{kind:'vehicles',item});closeSheet();await refresh();toast('Saved');}
+ catch(e){$('#e').textContent=e.message;}}
+function staffForm(id){const s=S.staff.find(x=>x.id===id)||{};
+ sheet(`<h3>${id?t('edit'):t('add')} Staff</h3>
+ <label>Name</label><input id="f_name" value="${esc(s.name||'')}">
+ <label>Role</label><select id="f_role">${['Owner','Admin','Manager','Driver','Helper'].map(r=>
+  `<option ${r===s.role?'selected':''}>${r}</option>`).join('')}</select>
+ <label>Salary (AED)</label><input id="f_sal" type="number" value="${s.salary??''}" placeholder="Driver 2500 · Helper 1350 · Admin 2500 · Manager 3000">
+ <label>PIN ${id?'(blank = no change)':''}</label><input id="f_pin" type="password" inputmode="numeric">
+ <label>Passport expiry</label><input id="f_pass" type="date" value="${esc(s.passport||'')}">
+ <label>Visa expiry</label><input id="f_visa" type="date" value="${esc(s.visa||'')}">
+ <label>Licence expiry</label><input id="f_lic" type="date" value="${esc(s.licence||'')}">
+ <label>Assigned vehicle</label><select id="f_veh">${vehicleOptions(s.vehicleId)}</select>
+ <div class="err" id="e"></div><button class="btn" onclick="saveStaff('${id||''}')">${t('save')}</button>`);}
+async function saveStaff(id){if(!$('#f_name').value.trim()){$('#e').textContent='Name required';return;}
+ const item={id:id||undefined,name:$('#f_name').value,role:$('#f_role').value,
+ salary:$('#f_sal').value||undefined,pin:$('#f_pin').value||undefined,passport:$('#f_pass').value,
+ visa:$('#f_visa').value,licence:$('#f_lic').value,vehicleId:$('#f_veh').value};
+ try{await api('save',{kind:'staff',item});closeSheet();await refresh();toast('Saved');}
+ catch(e){$('#e').textContent=e.message;}}
+
+/* ---------- profile ---------- */
+function profileView(newCount){
+ if(profileSection==='access')return accessView();
+ if(profileSection==='companies')return companiesView();
+ if(profileSection==='reports')return reportsView();
+ if(profileSection==='language')return `<div style="margin:12px"><button class="btn2" onclick="profileSection=null;render()">← ${t('back')}</button></div>
+  <div class="card"><h3>Language</h3>${langSel()}</div>`;
+ if(profileSection==='contact'){const c=S.company.contact;
+  return `<div style="margin:12px"><button class="btn2" onclick="profileSection=null;render()">← ${t('back')}</button></div>
+  <div class="card"><h3>Contact Us</h3><p>${esc(S.company.name)}</p>
+  ${c?`<p><a class="btn2" style="display:block;text-align:center" href="tel:${esc(c)}">Call ${esc(c)}</a></p>
+  <p><a class="btn" style="display:block;text-align:center;text-decoration:none" href="https://wa.me/${esc(c.replace(/[^0-9]/g,''))}" target="_blank">WhatsApp</a></p>`
+  :'<p class="muted">Not set</p>'}
+  ${S.me.role==='Admin'?`<label>Set contact number</label><input id="contact" value="${esc(c||'')}">
+  <button class="btn" onclick="setContact()">${t('save')}</button>`:''}</div>`;}
+ if(profileSection==='pin')return `<div style="margin:12px"><button class="btn2" onclick="profileSection=null;render()">← ${t('back')}</button></div>
+  <div class="card"><h3>Change PIN</h3><label>Current PIN</label><input id="old" type="password" inputmode="numeric">
+  <label>New PIN</label><input id="new" type="password" inputmode="numeric"><div class="err" id="e"></div>
+  <button class="btn" onclick="changePin()">${t('save')}</button></div>`;
+ const isOwnerAdmin=S.company.isFirst&&['Owner','Admin'].includes(S.me.role);
+ return `<div class="card"><div class="row"><div class="avatar">${esc((S.me.name||'?')[0])}</div>
+  <div><b>${esc(S.me.name)}</b><br><span class="role">${esc(S.me.role)}</span>
+  <div class="muted">Company Code: <b>${esc(S.company.code)}</b></div></div></div></div>
+ <div class="menu" style="margin:12px">
+ ${isOwnerAdmin?`<button onclick="profileSection='companies';render()">Companies ${newCount?`<span class="pill red">NEW ${newCount}</span>`:''}</button>`:''}
+ ${S.me.role==='Admin'?`<button onclick="profileSection='access';render()">Access Control</button>`:''}
+ <button onclick="profileSection='language';render()">Language</button>
+ <button onclick="profileSection='contact';render()">Contact Us</button>
+ ${S.me.role!=='Driver'?`<button onclick="profileSection='reports';render()">Reports</button>`:''}
+ <button onclick="profileSection='pin';render()">Change PIN</button>
+ <button onclick="leaveForm()">Leave / Off day</button>
+ <button onclick="logout()">Switch user / Logout</button></div>`;
+}
+async function setContact(){try{await api('setContact',{contact:$('#contact').value});await refresh();toast('Saved');}catch(e){toast(e.message);}}
+async function changePin(){try{await api('changePin',{oldPin:$('#old').value,newPin:$('#new').value});
+ profileSection=null;render();toast('PIN changed');}catch(e){$('#e').textContent=e.message;}}
+function leaveForm(){sheet(`<h3>Leave / Off day</h3>
+ ${S.me.role==='Driver'?'':`<label>Person</label><select id="l_person">${personOptions()}</select>`}
+ <label>Date</label><input id="l_date" type="date" value="${today()}">
+ <button class="btn" onclick="saveLeave()">${t('save')}</button>
+ ${S.leaves.map(l=>`<div class="row" style="margin-top:8px"><span class="grow">${esc(nameOf(l.personId))} · ${esc(l.date)}</span>
+ <button class="small danger" onclick="del('leaves','${l.id}',true)">${t('del')}</button></div>`).join('')}`);}
+async function saveLeave(){const item={date:$('#l_date').value};
+ if(S.me.role!=='Driver')item.personId=$('#l_person').value;
+ try{await api('save',{kind:'leaves',item});closeSheet();await refresh();toast('Saved');}catch(e){toast(e.message);}}
+function reportsView(){return `<div style="margin:12px"><button class="btn2" onclick="profileSection=null;render()">← ${t('back')}</button></div>
+ <h2>Reports</h2><div class="card"><label>Month</label><input id="r_month" type="month" value="${month}">
+ <p><button class="btn" onclick="downloadReport('monthly')">Monthly Excel</button></p>
+ <p><button class="btn" onclick="downloadReport('daily')">Daily Excel (today)</button></p>
+ <p><button class="btn" onclick="downloadReport('salary')">Salary Slip Excel</button></p>
+ <p><button class="btn2" style="width:100%" onclick="whatsappReport()">WhatsApp daily report</button></p></div>`;}
+async function downloadReport(type){const m=type==='daily'?today().slice(0,7):$('#r_month').value;
+ const r=await fetch('/api/report',{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({type,month:m,date:today()})});
+ if(!r.ok){toast('Report failed');return;}
+ const blob=await r.blob();const url=URL.createObjectURL(blob);const a=document.createElement('a');
+ a.href=url;a.download=`FleetAccount-${type}-${type==='daily'?today():m}.xls`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function whatsappReport(){const tr=S.trips.filter(x=>x.date===today());
+ const text=`${S.company.name} — ${today()}\nTrips: ${tr.length}\nTrip Earn: ${AED(sum(tr,x=>x.rate||0))}\nExpense: ${AED(sum(S.expenses.filter(e=>e.date===today()&&!['labour','night'].includes(e.type)),e=>e.amount))}`;
+ window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');}
+let _seenSent=false;
+function companiesView(){if(!_seenSent){_seenSent=true;api('companiesSeen').then(()=>{if(S)S.newCompanies=[];}).catch(()=>{_seenSent=false;});}
+ const list=[...(S.companies||[])].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+ return `<div style="margin:12px"><button class="btn2" onclick="profileSection=null;render()">← ${t('back')}</button></div>
+ <h2>Companies</h2>${list.map(c=>`<div class="card"><b>${esc(c.name)}</b>
+  ${c.isNew&&!c.isFirst?'<span class="pill red">NEW</span>':''}
+  <span class="pill ${c.plan.status==='expired'?'red':c.plan.status==='demo'?'amber':'green'}">${c.plan.status}${c.plan.daysLeft!=null?' · '+c.plan.daysLeft+' days':''}</span><br>
+  <span class="muted">Code ${esc(c.code)} · ${esc(c.phone)} · joined ${new Date(c.createdAt).toLocaleDateString('en-GB')}</span>
+  ${c.phone?`<div class="row" style="gap:8px;margin-top:8px"><a class="btn2 grow" style="text-align:center" href="tel:${esc(c.phone)}">Call</a>
+  <a class="btn2 grow" style="text-align:center" href="https://wa.me/${esc(c.phone.replace(/[^0-9]/g,''))}" target="_blank">WhatsApp</a></div>`:''}
+  ${c.isFirst?'':`<div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">
+   <button class="small ghost" onclick="activateCo('${c.id}','month')">1 Month</button>
+   <button class="small ghost" onclick="activateCo('${c.id}','year')">1 Year</button>
+   <button class="small ghost" onclick="activateCo('${c.id}','lifetime')">Lifetime</button>
+   <button class="small danger" onclick="activateCo('${c.id}','off')">Deactivate</button></div>`}
+  </div>`).join('')}`;}
+async function activateCo(id,plan){try{await api('activateCompany',{companyId:id,plan});await refresh();toast('Done');}
+ catch(e){toast(e.message);}}
+function accessView(){
+ if(accessPerson){const s=S.staff.find(x=>x.id===accessPerson);if(!s){accessPerson=null;return accessView();}
+  const tick=(on,fn)=>`<button class="tick ${on?'on':''}" onclick="${fn}">✓</button>`;
+  const applies=[['trip','Trip'],['labour','Labour'],['night','Night Duty'],['room','Room Rent'],['fine','Fine'],
+   ['fuel','Fuel'],['advance','Advance'],['visa','Visa'],['ticket','Ticket']];
+  return `<div style="margin:12px"><button class="btn2" onclick="accessPerson=null;render()">← ${t('back')}</button></div>
+  <div class="card"><b style="font-size:20px">${esc(s.name)}</b> <span class="muted">${esc(s.role)}</span>
+  <div class="row" style="margin-top:14px"><span class="grow"><b>1. Active</b><br><span class="muted">Inactive = cannot login</span></span>
+  ${tick(s.active,`setAccess('${s.id}','active',${!s.active})`)}</div>
+  <div class="row" style="margin-top:14px"><span class="grow"><b>2. Can approve</b><br><span class="muted">Set rate and approve trips</span></span>
+  ${tick(s.canApprove,`setAccess('${s.id}','canApprove',${!s.canApprove})`)}</div>
+  <h3 style="margin-top:20px">3. Applies to this person</h3>
+  ${applies.map(([k,l])=>`<div class="row" style="margin-top:8px"><span class="grow">${l}</span>
+   ${tick(s.applies&&s.applies[k],`setAccess('${s.id}','applies',${!(s.applies&&s.applies[k])},'${k}')`)}</div>`).join('')}
+  <h3 style="margin-top:20px">4. Dashboard access</h3>
+  <div class="row muted"><span class="grow">Dashboard</span><span style="width:60px;text-align:center">See</span><span style="width:60px;text-align:center">Edit</span></div>
+  ${DASHDEF.map(([k,label],i)=>`<div class="row" style="margin-top:8px"><span class="grow">${i+1}. ${t(label)}</span>
+   <span style="width:60px;text-align:center">${tick(s.dash&&s.dash[k]&&s.dash[k].see,`setAccess('${s.id}','dash',${!(s.dash&&s.dash[k]&&s.dash[k].see)},'${k}','see')`)}</span>
+   <span style="width:60px;text-align:center">${tick(s.dash&&s.dash[k]&&s.dash[k].edit,`setAccess('${s.id}','dash',${!(s.dash&&s.dash[k]&&s.dash[k].edit)},'${k}','edit')`)}</span></div>`).join('')}
+  </div>`;}
+ const order={Owner:0,Admin:1,Manager:2,Driver:3,Helper:4};
+ const list=[...S.staff].sort((a,b)=>order[a.role]-order[b.role]||a.name.localeCompare(b.name));
+ return `<div style="margin:12px"><button class="btn2" onclick="profileSection=null;render()">← ${t('back')}</button></div>
+ <h2>Access Control</h2><p class="muted" style="margin:0 12px">Tap a person to set their access. Only Admin can change this.</p>
+ <div class="menu" style="margin:12px">${list.map(s=>
+  `<button onclick="accessPerson='${s.id}';render()">${esc(s.name)} <span class="muted">· ${esc(s.role)}</span>
+   <span class="pill ${s.active?'green':'grey'}" style="float:right">${s.active?'Active':'Inactive'}</span></button>`).join('')}</div>`;
+}
+async function setAccess(staffId,field,value,key,sub){try{
+ await api('access',{staffId,field,value,key,sub});await refresh();}catch(e){toast(e.message);}}
+boot();
+</script>
+</body></html>

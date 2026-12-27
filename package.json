@@ -1,0 +1,1 @@
+{"dependencies":{"pg":"^8.13.0"},"description":"FleetAccount - transport company trips, salary, expense and vehicle document app","engines":{"node":">=20"},"main":"server.js","name":"fleetaccount-server","private":true,"scripts":{"start":"node server.js","test":"node test/smoke.js"},"version":"1.0.0"}
