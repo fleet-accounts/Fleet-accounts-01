@@ -285,9 +285,18 @@ function detailView(k){
     <label>Customer / Company</label><input id="cust_${x.id}" value="${esc(x.customer||'')}">
     <button class="btn" onclick="approve('${x.id}')">Approve</button></div>`).join('')
     :'<div class="card">No pending approvals</div>');}
+ else if(k==='fine'){const list=S.expenses.filter(e=>e.type==='fine'&&(e.date||'').slice(0,7)<=month&&(inMonth(e.date)||e.amount-(e.paidAmount||0)>0));
+   const people=[...new Set(list.map(e=>e.personId||''))];
+   body=(canEdit('fine')?`<div style="margin:12px"><button class="btn" onclick="expForm(null,'fine')">+ Add</button></div>`:'')+
+   (people.length?people.map(pid=>{const rows=list.filter(e=>(e.personId||'')===pid).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+     const bal=sum(rows,e=>Math.max(0,e.amount-(e.paidAmount||0)));
+     return `<div class="card"><b>${esc(nameOf(pid)||'—')}</b> · Balance <b>${AED(bal)}</b>`+
+     rows.map(e=>`<div style="margin-top:8px">${esc(e.date)} · ${AED(e.amount)}${e.note?' · '+esc(e.note):''} · Balance ${AED(Math.max(0,e.amount-(e.paidAmount||0)))}`+
+     (canEdit('fine')?` <button class="small ghost" onclick="expForm('${e.id}')">Edit</button> <button class="small danger" onclick="del('expense','${e.id}')">Delete</button>`:'')+`</div>`).join('')+`</div>`;}).join('')
+    :'<div class="card">No fine</div>');}
  else {const map={fuel:['fuel'],expense:['fuel','maintenance','room','salik','parking','other'],
-   advance:['advance'],fine:['fine'],visa:['visa'],ticket:['ticket']};
-   const list=k==='fine'?S.expenses.filter(e=>e.type==='fine'&&(e.date||'').slice(0,7)<=month&&(inMonth(e.date)||e.amount-(e.paidAmount||0)>0)):ex.filter(e=>map[k].includes(e.type));
+   advance:['advance'],visa:['visa'],ticket:['ticket']};
+   const list=ex.filter(e=>map[k].includes(e.type));
    body=(k==='expense'?`<div class="card">Fuel ${AED(sum(list.filter(e=>e.type==='fuel'),e=>e.amount))} · Total ${AED(sum(list,e=>e.amount))}</div>`:'')+
    (canEdit(k)?`<div style="margin:12px"><button class="btn" onclick="expForm(null,'${map[k][0]}')">+ Add</button></div>`:'')+
    list.map(expCard).join('');}
