@@ -371,7 +371,9 @@ function expenseView(){const list=S.expenses.filter(x=>inMonth(x.date)&&['fuel',
 function vehicleStatus(v){const ds=['mulkiya','insurance','service'].map(k=>daysLeft(v[k])).filter(d=>d!==null);
  if(ds.some(d=>d<0))return 'expired'; if(ds.some(d=>d<=60))return 'soon'; return 'valid';}
 function vehiclesView(){const q=(window._vq||'').toLowerCase();
- const all=S.vehicles, list=all.filter(v=>(v.number+' '+nameOf(v.driverId)).toLowerCase().includes(q));
+ const all=S.vehicles;
+ const soonest=v=>{const ds=['mulkiya','insurance','service'].map(k=>daysLeft(v[k])).filter(d=>d!==null);return ds.length?Math.min(...ds):99999;};
+ const list=all.filter(v=>(v.number+' '+nameOf(v.driverId)).toLowerCase().includes(q)).sort((a,b)=>soonest(a)-soonest(b));
  const c=s=>all.filter(v=>vehicleStatus(v)===s).length;
  return `<h2>${t('vehicles')}</h2>
  <div class="card"><b>Total Vehicles: ${all.length}</b><br>
