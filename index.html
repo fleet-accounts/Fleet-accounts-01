@@ -63,7 +63,7 @@ function expiryBadge(date){const d=daysLeft(date);if(d===null)return '<span clas
 function alerts(){if(!S)return[];const out=[];
  S.vehicles.forEach(v=>['mulkiya','insurance','service'].forEach(k=>{const d=daysLeft(v[k]);
    if(d!==null&&d<=60)out.push({label:v.number+' · '+v.type,text:k[0].toUpperCase()+k.slice(1)+', '+v[k]+', '+(d<0?'expired '+(-d)+' days ago':d+' days left'),d});}));
- S.staff.forEach(s=>['passport','visa','licence','jafza','insurance','labourCard','customCard'].forEach(k=>{const d=daysLeft(s[k]);
+ S.staff.forEach(s=>['passport','visa','licence','jafza','insurance','labourCard','customCard','eid'].forEach(k=>{const d=daysLeft(s[k]);
    if(d!==null&&d<=60)out.push({label:s.name,text:k[0].toUpperCase()+k.slice(1)+', '+s[k]+', '+(d<0?'expired '+(-d)+' days ago':d+' days left'),d});}));
  return out.sort((a,b)=>a.d-b.d);}
 const nameOf=id=>(S.staff.find(s=>s.id===id)||{}).name||'';
@@ -245,7 +245,7 @@ function staffCard(s){return `<div class="card"><div class="row">
  <div class="avatar">${esc(s.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase())}</div>
  <div class="grow"><b>${esc(s.name)}</b> <span class="pill ${s.active?'green':'grey'}">${s.active?'Active':'Inactive'}</span><br>
  <span class="muted">${esc(s.role)}${s.vehicleId?' · '+esc((S.vehicles.find(v=>v.id===s.vehicleId)||{}).number||''):''}</span>
- ${[['Passport',s.passport],['Visa',s.visa],['Licence',s.licence],['Jafza Gate Pass',s.jafza],['Insurance',s.insurance],['Labour Card',s.labourCard],['Custom Card',s.customCard]].map(([l,d])=>d?
+ ${[['Passport',s.passport],['Visa',s.visa],['Licence',s.licence],['Jafza Gate Pass',s.jafza],['Insurance',s.insurance],['Labour Card',s.labourCard],['Custom Card',s.customCard],['Eid',s.eid]].map(([l,d])=>d?
   `<div class="row" style="margin-top:4px"><span class="grow muted">${l}: ${esc(d)}</span>${expiryBadge(d)}</div>`:'').join('')}
  </div>${S.me.role==='Admin'?`<div><button class="small ghost" onclick="staffForm('${s.id}')">${t('edit')}</button>
  <button class="small danger" onclick="del('staff','${s.id}')">${t('del')}</button></div>`:''}</div></div>`;}
@@ -253,7 +253,14 @@ function staffView(){const q=(window._sq||'').toLowerCase();
  const order={Owner:0,Admin:1,Manager:2,Driver:3,Helper:4};
  const list=[...S.staff].sort((a,b)=>order[a.role]-order[b.role]||a.name.localeCompare(b.name))
   .filter(s=>s.name.toLowerCase().includes(q));
+ const docLabels={passport:'Passport',visa:'Visa',licence:'Licence',jafza:'Jafza Gate Pass',insurance:'Insurance',labourCard:'Labour Card',customCard:'Custom Card',eid:'Eid'};
+ const expiring=[];S.staff.forEach(p=>Object.keys(docLabels).forEach(k=>{const d=daysLeft(p[k]);
+   if(d!==null&&d<=60)expiring.push({name:p.name,doc:docLabels[k],date:p[k],d});}));
+ expiring.sort((a,b)=>a.d-b.d);
  return `<h2>${t('staff')}</h2>
+ <div class="card"><b>Total Staff: ${S.staff.length}</b></div>
+ ${expiring.length?`<div class="card"><b>Expiring Soon</b>${expiring.map(e=>
+   `<div class="row" style="margin-top:6px"><span class="grow">${esc(e.name)} · ${e.doc} · ${esc(e.date)}</span>${expiryBadge(e.date)}</div>`).join('')}</div>`:''}
  <input class="search" placeholder="${t('search')}…" value="${esc(window._sq||'')}"
   oninput="window._sq=this.value;render();const i=document.querySelector('.search');i.focus();i.setSelectionRange(i.value.length,i.value.length)">
  ${S.me.role==='Admin'?`<div style="margin:12px"><button class="btn" onclick="staffForm()">+ Add Staff</button></div>`:''}
@@ -400,12 +407,13 @@ function staffForm(id){const s=S.staff.find(x=>x.id===id)||{};
  <label>Insurance expiry</label><input id="f_ins" type="date" value="${esc(s.insurance||'')}">
  <label>Labour Card expiry</label><input id="f_lab" type="date" value="${esc(s.labourCard||'')}">
  <label>Custom Card expiry (optional)</label><input id="f_cus" type="date" value="${esc(s.customCard||'')}">
+ <label>Eid expiry</label><input id="f_eid" type="date" value="${esc(s.eid||'')}">
  <label>Assigned vehicle</label><select id="f_veh">${vehicleOptions(s.vehicleId)}</select>
  <div class="err" id="e"></div><button class="btn" onclick="saveStaff('${id||''}')">${t('save')}</button>`);}
 async function saveStaff(id){if(!$('#f_name').value.trim()){$('#e').textContent='Name required';return;}
  const item={id:id||undefined,name:$('#f_name').value,role:$('#f_role').value,
  salary:$('#f_sal').value||undefined,pin:$('#f_pin').value||undefined,passport:$('#f_pass').value,
- visa:$('#f_visa').value,licence:$('#f_lic').value,jafza:$('#f_jafza').value,insurance:$('#f_ins').value,labourCard:$('#f_lab').value,customCard:$('#f_cus').value,vehicleId:$('#f_veh').value};
+ visa:$('#f_visa').value,licence:$('#f_lic').value,jafza:$('#f_jafza').value,insurance:$('#f_ins').value,labourCard:$('#f_lab').value,customCard:$('#f_cus').value,eid:$('#f_eid').value,vehicleId:$('#f_veh').value};
  try{await api('save',{kind:'staff',item});closeSheet();await refresh();toast('Saved');}
  catch(e){$('#e').textContent=e.message;}}
 
