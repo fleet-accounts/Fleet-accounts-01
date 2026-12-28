@@ -212,7 +212,7 @@ function expCard(e){return `<div class="card"><div class="row"><div class="grow"
  ${e.photo?`<br><img class="doc" src="${e.photo}">`:''}</div>
  <div>${expCanEdit(e)?`<button class="small ghost" onclick="expForm('${e.id}')">${t('edit')}</button>
  <button class="small danger" onclick="del('expenses','${e.id}')">${t('del')}</button>`:''}</div></div></div>`;}
-function expenseView(){const list=S.expenses.filter(x=>inMonth(x.date));
+function expenseView(){const list=S.expenses.filter(x=>inMonth(x.date)&&['fuel','maintenance','room','salik','parking','other'].includes(x.type));
  return `<h2>${t('expense')}</h2>${(S.me.role==='Driver'||canEdit('expense')||canEdit('fuel'))?`<div style="margin:12px"><button class="btn" onclick="expForm()">+ ${t('add')}</button></div>`:''}
  ${list.map(expCard).join('')||'<div class="card">No entries this month.</div>'}`;}
 function vehicleStatus(v){const ds=['mulkiya','insurance','service'].map(k=>daysLeft(v[k])).filter(d=>d!==null);
