@@ -324,6 +324,7 @@ function expCanEdit(e){if(S.me.role==='Admin')return true;
 function expCard(e){return `<div class="card"><div class="row"><div class="grow">
  <b>${esc((EXPTYPES.find(x=>x[0]===e.type)||[])[1]||e.type)} · ${AED(e.amount)}</b><br>
  <span class="muted">${esc(nameOf(e.personId))} · ${esc(e.date)} ${esc(e.note||'')}
+ ${e.type==='ticket'&&e.fromPlace?'· '+esc(e.fromPlace)+' → '+esc(e.toPlace||'')+(e.airline?' · '+esc(e.airline):''):''}
  ${e.type==='fine'?'· Innovation Fee '+AED(fineFee(e))+' · Balance '+AED(fineBal(e)):''}
  ${e.km?'· '+e.km+' km':''}${e.litres?' · '+e.litres+' L':''}</span>
  ${e.photo?`<br><img class="doc" src="${e.photo}">`:''}</div>
@@ -483,29 +484,44 @@ async function saveTrip(id){const driver=S.me.role==='Driver';
 function expForm(id,type){const x=S.expenses.find(v=>v.id===id)||{type:type||'fuel'};_photo=x.photo||'';
  const types=S.me.role==='Driver'?EXPTYPES.filter(([k])=>['fuel','maintenance','salik','parking'].includes(k)):EXPTYPES;
  sheet(`<h3>${id?t('edit'):t('add')}</h3>
- <label>Type</label><select id="f_type">${types.map(([k,l])=>`<option value="${k}" ${k===x.type?'selected':''}>${l}</option>`).join('')}</select>
+ <label>Type</label><select id="f_type" onchange="expFields()">${types.map(([k,l])=>`<option value="${k}" ${k===x.type?'selected':''}>${l}</option>`).join('')}</select>
  ${S.me.role==='Driver'?'':`<label>Person</label><select id="f_person">${personOptions(x.personId)}</select>`}
- <label>Vehicle</label><select id="f_vehicle">${vehicleOptions(x.vehicleId)}</select>
+ <div id="w_vehicle"><label>Vehicle</label><select id="f_vehicle">${vehicleOptions(x.vehicleId)}</select></div>
+ <div id="w_ticket"><label>From</label><input id="f_fromplace" value="${esc(x.fromPlace||'')}">
+ <label>To</label><input id="f_toplace" value="${esc(x.toPlace||'')}">
+ <label>Airline</label><input id="f_airline" value="${esc(x.airline||'')}"></div>
  <label>Amount (AED)</label><input id="f_amt" type="number" value="${x.amount??''}">
  <label>Date</label><input id="f_date" type="date" value="${esc(x.date||today())}">
- <label>Paid amount (fine only)</label><input id="f_paidamt" type="number" value="${x.paidAmount||0}">
- <label>Innovation Fee (AED) (fine only)</label><input id="f_innov" type="number" min="0" value="${x.type==='fine'?(x.innovationFee??20):20}">
- <label>Odometer km (fuel)</label><input id="f_km" type="number" value="${x.km||''}">
- <label>Litres (fuel)</label><input id="f_litres" type="number" value="${x.litres||''}">
+ <div id="w_fine"><label>Paid amount</label><input id="f_paidamt" type="number" value="${x.paidAmount||0}">
+ <label>Innovation Fee (AED)</label><input id="f_innov" type="number" min="0" value="${x.type==='fine'?(x.innovationFee??20):20}"></div>
+ <div id="w_fuel"><label>Odometer km</label><input id="f_km" type="number" value="${x.km||''}">
+ <label>Litres</label><input id="f_litres" type="number" value="${x.litres||''}"></div>
  <label>Note</label><input id="f_note" value="${esc(x.note||'')}">
  <label>Photo</label><input type="file" accept="image/*" onchange="readFile(this,v=>_photo=v)">
- <div class="err" id="e"></div><button class="btn" onclick="saveExp('${id||''}')">${t('save')}</button>`);}
-async function saveExp(id){if($('#f_amt').value===''||Number($('#f_amt').value)<0||Number($('#f_innov').value)<0||!$('#f_date').value){$('#e').textContent='Amount and Date required';return;}
- const item={id:id||undefined,type:$('#f_type').value,vehicleId:$('#f_vehicle').value,
- amount:$('#f_amt').value,date:$('#f_date').value,paidAmount:$('#f_paidamt').value,innovationFee:$('#f_innov').value,km:$('#f_km').value,
- litres:$('#f_litres').value,note:$('#f_note').value,photo:_photo};
+ <div class="err" id="e"></div><button class="btn" onclick="saveExp('${id||''}')">${t('save')}</button>`);expFields();}
+function expFields(){const ty=$('#f_type').value;
+ $('#w_vehicle').style.display=['fuel','maintenance','fine','salik','parking'].includes(ty)?'':'none';
+ $('#w_fine').style.display=ty==='fine'?'':'none';
+ $('#w_fuel').style.display=ty==='fuel'?'':'none';
+ $('#w_ticket').style.display=ty==='ticket'?'':'none';}
+async function saveExp(id){if($('#f_amt').value===''||Number($('#f_amt').value)<0||($('#f_type').value==='fine'&&Number($('#f_innov').value)<0)||!$('#f_date').value){$('#e').textContent='Amount and Date required';return;}
+ const ty=$('#f_type').value;
+ const item={id:id||undefined,type:ty,
+ vehicleId:['fuel','maintenance','fine','salik','parking'].includes(ty)?$('#f_vehicle').value:'',
+ amount:$('#f_amt').value,date:$('#f_date').value,
+ paidAmount:ty==='fine'?$('#f_paidamt').value:0,
+ innovationFee:ty==='fine'?$('#f_innov').value:0,
+ km:ty==='fuel'?$('#f_km').value:0,litres:ty==='fuel'?$('#f_litres').value:0,
+ fromPlace:ty==='ticket'?$('#f_fromplace').value:'',toPlace:ty==='ticket'?$('#f_toplace').value:'',
+ airline:ty==='ticket'?$('#f_airline').value:'',
+ note:$('#f_note').value,photo:_photo};
  if(S.me.role!=='Driver')item.personId=$('#f_person').value;
  try{await api('save',{kind:'expenses',item});closeSheet();await refresh();toast('Saved');}
  catch(e){$('#e').textContent=e.message;}}
 function vehicleForm(id){const v=S.vehicles.find(x=>x.id===id)||{};_doc1=v.mulkiyaDoc||'';_doc2=v.insuranceDoc||'';
  sheet(`<h3>${id?t('edit'):t('add')} Vehicle</h3>
  <label>Vehicle number</label><input id="f_num" value="${esc(v.number||'')}">
- <label>Type</label><select id="f_type">${['Car','3 Ton','10 Ton','Truck','Trailer'].map(x=>
+ <label>Type</label><select id="f_type" onchange="expFields()">${['Car','3 Ton','10 Ton','Truck','Trailer'].map(x=>
   `<option ${x===v.type?'selected':''}>${x}</option>`).join('')}</select>
  <label>Assigned driver</label><select id="f_driver"><option value="">—</option>${S.staff.filter(x=>x.active&&x.role==='Driver').map(x=>`<option value="${x.id}" ${x.id===v.driverId?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
  <label>Mulkiya expiry</label><input id="f_mul" type="date" value="${esc(v.mulkiya||'')}">
