@@ -39,6 +39,61 @@ h2{margin:16px 12px 4px}h3{margin:8px 0}.err{color:#b91c1c;font-weight:600;margi
 .banner{margin:12px;padding:14px;border-radius:16px;background:#fef3c7;color:#92400e;font-weight:600}
 .search{margin:12px;width:calc(100% - 24px)}
 img.doc{max-width:100%;border-radius:12px}
+
+/* ---------- auth / login design ---------- */
+.auth{min-height:100vh;position:relative;overflow:hidden;color:#fff;
+ background:radial-gradient(900px 500px at 85% -10%,rgba(52,211,153,.45),transparent 60%),
+ radial-gradient(800px 500px at -10% 110%,rgba(56,189,248,.35),transparent 60%),
+ linear-gradient(155deg,#020617 0%,#0f172a 38%,#0b3b3a 72%,#065f46 100%)}
+.auth:before{content:"";position:absolute;inset:0;opacity:.5;
+ background:radial-gradient(2px 2px at 12% 18%,#fff8,transparent),radial-gradient(2px 2px at 78% 12%,#fff7,transparent),
+ radial-gradient(1.5px 1.5px at 55% 8%,#fffa,transparent),radial-gradient(2px 2px at 92% 32%,#fff6,transparent),
+ radial-gradient(1.5px 1.5px at 30% 30%,#fff7,transparent),radial-gradient(2px 2px at 66% 24%,#fff5,transparent)}
+.auth-grid{position:relative;max-width:1180px;margin:0 auto;padding:26px 20px 44px;display:grid;gap:26px}
+.auth-lang{position:absolute;right:18px;top:18px;z-index:3}
+.auth-lang select{width:auto;margin:0;padding:9px 12px;border-radius:99px;border:1px solid #ffffff44;
+ background:#ffffff1f;color:#fff;font-weight:700;backdrop-filter:blur(10px)}
+.auth-lang select option{color:#0f172a}
+.auth-brand{padding-top:34px;text-align:center}
+.auth-logo{width:86px;height:86px;margin:0 auto 14px;border-radius:26px;display:flex;align-items:center;justify-content:center;
+ background:linear-gradient(145deg,#34d399,#0ea5e9);box-shadow:0 18px 44px rgba(16,185,129,.45),inset 0 1px 0 #ffffff88;
+ animation:authFloat 4s ease-in-out infinite}
+.auth-name{font-size:clamp(46px,11vw,84px);line-height:.98;font-weight:900;letter-spacing:-2px;margin:0;
+ background:linear-gradient(92deg,#fff 8%,#6ee7b7 48%,#38bdf8 92%);-webkit-background-clip:text;background-clip:text;color:transparent;
+ filter:drop-shadow(0 10px 28px rgba(52,211,153,.28))}
+.auth-tag{font-size:clamp(17px,4.4vw,23px);font-weight:650;color:#d1fae5;margin:14px auto 4px;max-width:560px;line-height:1.35}
+.auth-sub{color:#a7f3d0cc;font-size:15px;margin:0}
+.auth-feats{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;margin:20px 0 4px}
+.auth-feats span{padding:8px 14px;border-radius:99px;background:#ffffff17;border:1px solid #ffffff2e;
+ backdrop-filter:blur(8px);font-size:13.5px;font-weight:750;color:#ecfdf5}
+.auth-scene{width:min(680px,100%);margin:8px auto 0;filter:drop-shadow(0 26px 34px rgba(0,0,0,.42))}
+.auth-truck{animation:authBob 2.6s ease-in-out infinite}
+.auth-road{stroke-dasharray:46 34;animation:authRoad 1.1s linear infinite}
+@keyframes authFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes authBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes authRoad{to{stroke-dashoffset:-80}}
+@keyframes authUp{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+.auth-wrap{position:relative;animation:authUp .65s cubic-bezier(.2,.8,.25,1) both}
+.auth-wrap .card{margin:0 auto;max-width:520px;padding:30px 28px 26px;border-radius:30px;color:#0f172a;
+ background:linear-gradient(165deg,rgba(255,255,255,.97),rgba(236,253,245,.93));
+ border:1px solid #ffffffcc;box-shadow:0 34px 80px rgba(0,0,0,.48),inset 0 1px 0 #fff;backdrop-filter:blur(18px)}
+.auth-wrap h3{font-size:27px;letter-spacing:-.5px;margin:2px 0 14px}
+.auth-wrap label{font-size:14px;color:#334155}
+.auth-wrap input{padding:16px;border-radius:16px;border:1.5px solid #cbd5e1;font-size:17px;margin:6px 0 16px;background:#fff}
+.auth-wrap input:focus{outline:none;border-color:#059669;box-shadow:0 0 0 4px rgba(16,185,129,.18)}
+.auth-wrap .btn{padding:17px;font-size:19px;border-radius:17px;letter-spacing:.2px;
+ background:linear-gradient(92deg,#059669,#0d9488 55%,#0284c7);box-shadow:0 16px 34px rgba(5,150,105,.38)}
+.auth-wrap .btn:active{transform:scale(.985)}
+.auth-wrap .btn2{width:100%;padding:15px;border-radius:16px;font-size:16.5px;background:#e8f5ef;color:#065f46;border:1.5px solid #a7f3d0}
+.auth-wrap a{color:#047857;font-weight:750;text-decoration:none;font-size:15.5px}
+.auth-wrap .muted{font-size:14.5px}
+@media(min-width:900px){
+ .auth-grid{grid-template-columns:1.12fr .88fr;align-items:center;min-height:100vh;padding:44px 34px}
+ .auth-brand{text-align:left;padding-top:0}
+ .auth-logo{margin:0 0 18px}
+ .auth-tag{margin-left:0}.auth-feats{justify-content:flex-start}
+ .auth-scene{margin-left:-8px}
+}
 </style></head><body><div id="app"></div>
 <script>
 const $=s=>document.querySelector(s);
@@ -80,13 +135,53 @@ async function boot(){
   try{ S=await api('state'); render(); }catch(e){ loginScreen(); }
  }catch(e){ $('#app').innerHTML='<div class="card">Server starting… please wait.</div>'; setTimeout(boot,4000); }
 }
-function authShell(inner){$('#app').innerHTML=`<div style="min-height:100vh;background:linear-gradient(160deg,#0f172a 0%,#134e4a 55%,#065f46 100%);position:relative;overflow:hidden">
- <div style="position:absolute;right:-30px;bottom:40px;font-size:220px;opacity:.14;line-height:1">🚛</div>
- <div style="position:absolute;left:-20px;top:120px;font-size:120px;opacity:.10;line-height:1">🚚</div>
- <header style="background:transparent;position:relative"><div class="co">FleetAccount</div>
- <div class="muted" style="color:#a7f3d0">Transport company accounts, simple.</div>
- <div style="position:absolute;right:16px;top:16px">${langSel()}</div></header>
- <main style="position:relative">${inner}</main></div>`;}
+function authShell(inner){$('#app').innerHTML=`<div class="auth">
+ <div class="auth-lang">${langSel()}</div>
+ <div class="auth-grid">
+  <section class="auth-brand">
+   <div class="auth-logo"><svg width="52" height="52" viewBox="0 0 64 64" aria-hidden="true">
+    <rect x="4" y="16" width="34" height="26" rx="5" fill="#fff"/>
+    <path d="M38 24h10l9 10v8H38z" fill="#ecfdf5"/>
+    <path d="M42 27h6l5 6h-11z" fill="#0284c7"/>
+    <circle cx="16" cy="46" r="6" fill="#0f172a"/><circle cx="16" cy="46" r="2.6" fill="#fff"/>
+    <circle cx="47" cy="46" r="6" fill="#0f172a"/><circle cx="47" cy="46" r="2.6" fill="#fff"/></svg></div>
+   <h1 class="auth-name">FleetAccount</h1>
+   <p class="auth-tag">Transport company accounts, simple.</p>
+   <p class="auth-sub">Trips, salary, expense and vehicle documents — all in one place.</p>
+   <div class="auth-feats"><span>Trips</span><span>Salary</span><span>Expense</span><span>Vehicle List</span><span>Expiry Alerts</span></div>
+   <svg class="auth-scene" viewBox="0 0 680 300" role="img" aria-label="FleetAccount truck">
+<defs>
+<linearGradient id="faBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ecfdf5"/><stop offset="1" stop-color="#a7f3d0"/></linearGradient>
+<linearGradient id="faCab" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#0284c7"/></linearGradient>
+<linearGradient id="faGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e0f2fe"/><stop offset="1" stop-color="#38bdf8"/></linearGradient>
+</defs>
+<circle cx="596" cy="52" r="34" fill="#fde68a" opacity=".92"/><circle cx="596" cy="52" r="52" fill="#fde68a" opacity=".16"/>
+<g fill="#0b2436" opacity=".82"><rect x="18" y="112" width="52" height="118" rx="6"/><rect x="82" y="82" width="62" height="148" rx="6"/>
+<rect x="520" y="96" width="56" height="134" rx="6"/><rect x="588" y="126" width="48" height="104" rx="6"/></g>
+<g fill="#fde68a" opacity=".85"><rect x="34" y="132" width="9" height="12"/><rect x="52" y="158" width="9" height="12"/>
+<rect x="100" y="106" width="10" height="13"/><rect x="120" y="140" width="10" height="13"/><rect x="538" y="120" width="9" height="12"/>
+<rect x="604" y="148" width="9" height="12"/></g>
+<g stroke="#6ee7b7" stroke-width="5" stroke-linecap="round" opacity=".55">
+<line x1="26" y1="176" x2="92" y2="176"/><line x1="8" y1="202" x2="66" y2="202"/></g>
+<g class="auth-truck">
+<rect x="112" y="86" width="330" height="126" rx="18" fill="url(#faBody)"/>
+<rect x="112" y="86" width="330" height="30" rx="15" fill="#059669"/>
+<text x="140" y="162" font-family="system-ui,sans-serif" font-size="37" font-weight="900" fill="#064e3b">FleetAccount</text>
+<text x="142" y="192" font-family="system-ui,sans-serif" font-size="17" font-weight="700" fill="#047857">TRIPS · SALARY · EXPENSE</text>
+<path d="M442 126 h72 l52 48 v38 h-124 z" fill="url(#faCab)"/>
+<path d="M458 140 h48 l34 32 h-82 z" fill="url(#faGlass)"/>
+<rect x="442" y="196" width="124" height="16" rx="7" fill="#0f172a" opacity=".28"/>
+<circle cx="548" cy="196" r="9" fill="#fef3c7"/>
+<rect x="112" y="212" width="454" height="14" rx="7" fill="#0f172a"/>
+<g><circle cx="190" cy="238" r="31" fill="#020617"/><circle cx="190" cy="238" r="15" fill="#e2e8f0"/><circle cx="190" cy="238" r="6" fill="#059669"/>
+<circle cx="272" cy="238" r="31" fill="#020617"/><circle cx="272" cy="238" r="15" fill="#e2e8f0"/><circle cx="272" cy="238" r="6" fill="#059669"/>
+<circle cx="500" cy="238" r="31" fill="#020617"/><circle cx="500" cy="238" r="15" fill="#e2e8f0"/><circle cx="500" cy="238" r="6" fill="#0284c7"/></g>
+</g>
+<line x1="8" y1="272" x2="672" y2="272" stroke="#e2e8f0" stroke-width="7" stroke-linecap="round" class="auth-road"/>
+</svg>
+  </section>
+  <main class="auth-wrap" style="padding-bottom:0;max-width:none;margin:0">${inner}</main>
+ </div></div>`;}
 function setupScreen(st){authView='setup';authShell(`<div class="card"><h3>First setup</h3>
  ${st.persistent?'':'<div class="banner">Warning: DATABASE_URL is not set. Data will be lost on redeploy. Add Neon DATABASE_URL in Render first (see README).</div>'}
  <label>Company name</label><input id="co" value="Obaid Al Mansoori">
