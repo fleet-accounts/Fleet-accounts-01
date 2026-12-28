@@ -54,7 +54,7 @@ const t=k=>(T[lang]&&T[lang][k])||T.en[k]||k;
 async function api(action,body){const r=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
  const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(d.error||'Error'); return d;}
 function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),2600);}
-function daysLeft(date){if(!date)return null;const today=new Date(dubaiToday()+'T00:00:00');
+function daysLeft(date){if(!date)return null;const today=new Date();today.setHours(0,0,0,0);
  return Math.round((new Date(date+'T00:00:00')-today)/86400000);}
 function expiryBadge(date){const d=daysLeft(date);if(d===null)return '<span class="pill grey">Date not set</span>';
  if(d<0)return `<span class="pill red">Expired ${-d} days ago</span>`;
@@ -123,7 +123,7 @@ function dashTotal(k){const tr=S.trips.filter(x=>inMonth(x.date)), ex=S.expenses
   case 'trip':return AED(sum(tr,x=>x.rate||0));
   case 'labour':return AED(et(['labour','night']));
   case 'fuel':return AED(et(['fuel']));
-  case 'expense':return AED(et(['maintenance','room','salik','parking','other']));
+  case 'expense':return AED(et(['fuel','maintenance','room','salik','parking','other']));
   case 'advance':return AED(et(['advance']));
   case 'fine':return AED(sum(S.expenses.filter(e=>e.type==='fine'&&(e.date||'').slice(0,7)<=month),e=>Math.max(0,e.amount-(e.paidAmount||0))));
   case 'visa':return AED(et(['visa']));case 'ticket':return AED(et(['ticket']));
@@ -216,10 +216,10 @@ function expenseView(){const list=S.expenses.filter(x=>inMonth(x.date));
  ${list.map(expCard).join('')||'<div class="card">No entries this month.</div>'}`;}
 function vehicleStatus(v){const ds=['mulkiya','insurance','service'].map(k=>daysLeft(v[k])).filter(d=>d!==null);
  if(ds.some(d=>d<0))return 'expired'; if(ds.some(d=>d<=60))return 'soon'; return 'valid';}
-function vehiclesView(hideTitle){const q=(window._vq||'').toLowerCase();
+function vehiclesView(){const q=(window._vq||'').toLowerCase();
  const all=S.vehicles, list=all.filter(v=>(v.number+' '+nameOf(v.driverId)).toLowerCase().includes(q));
  const c=s=>all.filter(v=>vehicleStatus(v)===s).length;
- return `${hideTitle?'':`<h2>${t('vehicles')}</h2>`}
+ return `<h2>${t('vehicles')}</h2>
  <div class="card"><b>Total Vehicles: ${all.length}</b><br>
  <span class="pill red">Expired: ${c('expired')}</span> <span class="pill amber">Expiring Soon: ${c('soon')}</span>
  <span class="pill green">Valid: ${c('valid')}</span></div>
@@ -264,7 +264,7 @@ function detailView(k){
  const label=t((DASHDEF.find(d=>d[0]===k)||[])[1]||k);
  let body='';
  const ex=S.expenses.filter(x=>inMonth(x.date));
- if(k==='salary'){body=S.staff.filter(s=>s.active).map(s=>{const fine=sum(S.expenses.filter(e=>e.type==='fine'&&e.personId===s.id&&(e.date||'').slice(0,7)<=month),e=>Math.max(0,e.amount-(e.paidAmount||0)));
+ if(k==='salary'){body=S.staff.map(s=>{const fine=sum(S.expenses.filter(e=>e.type==='fine'&&e.personId===s.id&&(e.date||'').slice(0,7)<=month),e=>Math.max(0,e.amount-(e.paidAmount||0)));
    const adv=sum(ex.filter(e=>e.type==='advance'&&e.personId===s.id),e=>e.amount);
    return `<div class="card"><b>${esc(s.name)}</b> <span class="muted">${esc(s.role)}</span><br>
    Salary ${AED(s.salary)} − Fine ${AED(fine)} − Advance ${AED(adv)} = <b>${AED(s.salary-fine-adv)}</b>
@@ -276,7 +276,7 @@ function detailView(k){
  else if(k==='labour'){const l=ex.filter(e=>e.type==='labour'),n=ex.filter(e=>e.type==='night');
    body=`<div class="card">Labour ${AED(sum(l,e=>e.amount))} · Night Duty ${AED(sum(n,e=>e.amount))} · <b>Total ${AED(sum([...l,...n],e=>e.amount))}</b></div>
    ${canEdit('labour')?`<div style="margin:12px"><button class="btn" onclick="expForm(null,'labour')">+ Add</button></div>`:''}`+[...l,...n].map(expCard).join('');}
- else if(k==='vehicles'){body=vehiclesView(true);}
+ else if(k==='vehicles'){body=vehiclesView();}
  else if(k==='drivers'){body=(S.me.role==='Admin'?`<div style="margin:12px"><button class="btn" onclick="staffForm()">+ Add Driver</button></div>`:'')+(S.staff.filter(s=>s.role==='Driver').map(staffCard).join('')||'<div class="card">No drivers.</div>');}
  else if(k==='approve'){const p=S.trips.filter(x=>x.rate==null&&!x.cashHidden);
    body=(canEdit('trip')||S.me.canApprove?`<div style="margin:12px"><button class="btn" onclick="tripForm()">+ Add Trip</button></div>`:'')+(p.length?p.map(x=>`<div class="card"><b>${esc(x.from)} → ${esc(x.to)}</b><br>
@@ -285,7 +285,7 @@ function detailView(k){
     <label>Customer / Company</label><input id="cust_${x.id}" value="${esc(x.customer||'')}">
     <button class="btn" onclick="approve('${x.id}')">Approve</button></div>`).join('')
     :'<div class="card">No pending approvals</div>');}
- else {const map={fuel:['fuel'],expense:['maintenance','room','salik','parking','other'],
+ else {const map={fuel:['fuel'],expense:['fuel','maintenance','room','salik','parking','other'],
    advance:['advance'],fine:['fine'],visa:['visa'],ticket:['ticket']};
    const list=k==='fine'?S.expenses.filter(e=>e.type==='fine'&&(e.date||'').slice(0,7)<=month&&(inMonth(e.date)||e.amount-(e.paidAmount||0)>0)):ex.filter(e=>map[k].includes(e.type));
    body=(k==='expense'?`<div class="card">Fuel ${AED(sum(list.filter(e=>e.type==='fuel'),e=>e.amount))} · Total ${AED(sum(list,e=>e.amount))}</div>`:'')+
@@ -297,8 +297,8 @@ function detailView(k){
 async function approve(id){try{await api('approveTrip',{id,rate:$('#rate_'+id).value,customer:$('#cust_'+id).value});
  await refresh();toast('Approved');}catch(e){toast(e.message);}}
 async function refresh(){S=await api('state');render();}
-async function del(kind,id,close){if(!confirm('Delete this entry?'))return;
- try{await api('remove',{kind,id});if(close)closeSheet();await refresh();toast('Deleted');}catch(e){toast(e.message);}}
+async function del(kind,id){if(!confirm('Delete this entry?'))return;
+ try{await api('remove',{kind,id});await refresh();toast('Deleted');}catch(e){toast(e.message);}}
 
 /* ---------- forms ---------- */
 const today=dubaiToday;
@@ -308,7 +308,7 @@ function vehicleOptions(sel){return `<option value="">—</option>`+S.vehicles.m
  `<option value="${v.id}" ${v.id===sel?'selected':''}>${esc(v.number)}</option>`).join('');}
 function readFile(input,cb){const f=input.files[0];if(!f)return cb('');
  if(f.size>2_000_000){toast('File too big (max 2MB)');input.value='';return;}
- if(f.type.startsWith('image/')){const img=new Image();img.onload=()=>{URL.revokeObjectURL(img.src);const c=document.createElement('canvas');
+ if(f.type.startsWith('image/')){const img=new Image();img.onload=()=>{const c=document.createElement('canvas');
    const scale=Math.min(1,1200/img.width);c.width=img.width*scale;c.height=img.height*scale;
    c.getContext('2d').drawImage(img,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',0.75));};
   img.onerror=()=>toast('Could not read photo');img.src=URL.createObjectURL(f);}
@@ -416,7 +416,7 @@ function profileView(newCount){
   <label>New PIN</label><input id="new" type="password" inputmode="numeric"><div class="err" id="e"></div>
   <button class="btn" onclick="changePin()">${t('save')}</button></div>`;
  const isOwnerAdmin=S.company.isFirst&&['Owner','Admin'].includes(S.me.role);
- return `<div class="card"><div class="row"><div class="avatar">${esc((S.me.name||'?')[0])}</div>
+ return `<div class="card"><div class="row"><div class="avatar">${esc(S.me.name[0])}</div>
   <div><b>${esc(S.me.name)}</b><br><span class="role">${esc(S.me.role)}</span>
   <div class="muted">Company Code: <b>${esc(S.company.code)}</b></div></div></div></div>
  <div class="menu" style="margin:12px">
@@ -437,7 +437,7 @@ function leaveForm(){sheet(`<h3>Leave / Off day</h3>
  <label>Date</label><input id="l_date" type="date" value="${today()}">
  <button class="btn" onclick="saveLeave()">${t('save')}</button>
  ${S.leaves.map(l=>`<div class="row" style="margin-top:8px"><span class="grow">${esc(nameOf(l.personId))} · ${esc(l.date)}</span>
- <button class="small danger" onclick="del('leaves','${l.id}',true)">${t('del')}</button></div>`).join('')}`);}
+ <button class="small danger" onclick="del('leaves','${l.id}');closeSheet()">${t('del')}</button></div>`).join('')}`);}
 async function saveLeave(){const item={date:$('#l_date').value};
  if(S.me.role!=='Driver')item.personId=$('#l_person').value;
  try{await api('save',{kind:'leaves',item});closeSheet();await refresh();toast('Saved');}catch(e){toast(e.message);}}
@@ -451,13 +451,13 @@ async function downloadReport(type){const m=type==='daily'?today().slice(0,7):$(
  const r=await fetch('/api/report',{method:'POST',headers:{'Content-Type':'application/json'},
   body:JSON.stringify({type,month:m,date:today()})});
  if(!r.ok){toast('Report failed');return;}
- const blob=await r.blob();const url=URL.createObjectURL(blob);const a=document.createElement('a');
- a.href=url;a.download=`FleetAccount-${type}-${type==='daily'?today():m}.xls`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+ const blob=await r.blob();const a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);a.download=`FleetAccount-${type}-${m}.xls`;a.click();}
 function whatsappReport(){const tr=S.trips.filter(x=>x.date===today());
  const text=`${S.company.name} — ${today()}\nTrips: ${tr.length}\nTrip Earn: ${AED(sum(tr,x=>x.rate||0))}\nExpense: ${AED(sum(S.expenses.filter(e=>e.date===today()&&!['labour','night'].includes(e.type)),e=>e.amount))}`;
  window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');}
 let _seenSent=false;
-function companiesView(){if(!_seenSent){_seenSent=true;api('companiesSeen').then(()=>{if(S)S.newCompanies=[];}).catch(()=>{_seenSent=false;});}
+function companiesView(){if(!_seenSent){_seenSent=true;api('companiesSeen').then(()=>{if(S)S.newCompanies=[];}).catch(()=>{});}
  const list=[...(S.companies||[])].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
  return `<div style="margin:12px"><button class="btn2" onclick="profileSection=null;render()">← ${t('back')}</button></div>
  <h2>Companies</h2>${list.map(c=>`<div class="card"><b>${esc(c.name)}</b>
