@@ -131,7 +131,7 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const AED=n=>'AED '+Number(n||0).toLocaleString('en-US');
 const dubaiToday=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Dubai'});
-let S=null, view='home', detail=null, profileSection=null, accessPerson=null, month=dubaiToday().slice(0,7);
+let S=null, view='home', detail=null, profileSection=null, accessPerson=null, staffPerson=null, month=dubaiToday().slice(0,7);
 let lang=localStorage.getItem('fa_lang')||'en';
 const T={en:{home:'Home',trips:'Trips',expense:'Expense',vehicles:'Vehicle List',staff:'Staff',profile:'Profile',dashboard:'Dashboard',salary:'Total Salary',tripEarn:'Trip Earn',labour:'Labour Earn',fuel:'Fuel',advance:'Advance',fine:'Fine',visa:'Visa Cost',ticket:'Ticket Cost',drivers:'Driver Details',approve:'Approve',login:'Login',register:'Register Company',demo:'Free demo 15 days, then AED 99/month',notifications:'Notifications',noNotif:'No notifications — no expiry near',add:'Add',edit:'Edit',del:'Delete',save:'Save',back:'Back',search:'Search'},
 hi:{home:'होम',trips:'ट्रिप',expense:'खर्च',vehicles:'वाहन सूची',staff:'स्टाफ',profile:'प्रोफ़ाइल',dashboard:'डैशबोर्ड',salary:'वेतन',tripEarn:'ट्रिप कमाई',labour:'मज़दूरी कमाई',fuel:'डीज़ल',advance:'एडवांस',fine:'जुर्माना',visa:'वीज़ा खर्च',ticket:'टिकट खर्च',drivers:'ड्राइवर विवरण',approve:'मंज़ूरी',login:'लॉगिन',register:'कंपनी रजिस्टर करें',demo:'15 दिन मुफ़्त डेमो, फिर AED 99/महीना',notifications:'सूचनाएं',noNotif:'कोई सूचना नहीं',add:'जोड़ें',edit:'बदलें',del:'हटाएं',save:'सेव करें',back:'वापस',search:'खोजें'},
@@ -287,7 +287,7 @@ function render(){
   <nav>${[['home','🏠'],['trips','🚚'],['expense','🧾'],['vehicles','🚛'],['staff','👥'],['profile','👤']]
    .map(([v,ic])=>`<button class="${view===v&&!detail?'on':''}" onclick="go('${v}')"><span class="ic">${ic}</span>${t(v==='vehicles'?'vehicles':v)}${v==='staff'&&al.length?`<span class="badge">${al.length}</span>`:''}</button>`).join('')}</nav>`;
 }
-function go(v){view=v;detail=null;profileSection=null;accessPerson=null;render();window.scrollTo(0,0);}
+function go(v){view=v;detail=null;profileSection=null;accessPerson=null;staffPerson=null;render();window.scrollTo(0,0);}
 function homeView(newCount){
  const cards=DASHDEF.filter(([k])=>canSee(k)).map(([k,label])=>
   `<button class="dash" onclick="detail='${k}';render();window.scrollTo(0,0)"><span>${t(label)}</span><b>${dashTotal(k)}</b></button>`).join('');
@@ -423,8 +423,31 @@ function detailView(k){
    ${canEdit('labour')?`<div style="margin:12px"><button class="btn" onclick="expForm(null,'labour')">+ Add</button></div>`:''}`+[...l,...n].map(expCard).join('');}
  else if(k==='vehicles'){body=vehiclesView();}
  else if(k==='drivers'){body=(S.me.role==='Admin'?`<div style="margin:12px"><button class="btn" onclick="staffForm()">+ Add Driver</button></div>`:'')+(S.staff.filter(s=>s.role==='Driver').map(staffCard).join('')||'<div class="card">No drivers.</div>');}
- else if(k==='staffcount'){body=['Owner','Admin','Manager','Driver','Helper'].map(r=>
-   `<div class="card"><b>${r}</b> · ${S.staff.filter(x=>x.role===r).length}</div>`).join('');}
+ else if(k==='staffcount'){
+   const person=S.staff.find(x=>x.id===staffPerson);
+   if(person){
+     const fineRows=S.expenses.filter(e=>e.type==='fine'&&e.personId===person.id&&(e.date||'').slice(0,7)<=month&&(inMonth(e.date)||fineBal(e)>0)).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+     const fine=sum(S.expenses.filter(e=>e.type==='fine'&&e.personId===person.id&&(e.date||'').slice(0,7)<=month),e=>fineBal(e));
+     const advRows=ex.filter(e=>e.type==='advance'&&e.personId===person.id);
+     const adv=sum(advRows,e=>e.amount);
+     const ticketRows=ex.filter(e=>e.type==='ticket'&&e.personId===person.id);
+     const visaRows=ex.filter(e=>e.type==='visa'&&e.personId===person.id);
+     const tv=sum(ex.filter(e=>['ticket','visa'].includes(e.type)&&e.payBy==='salary'&&e.personId===person.id),e=>e.amount);
+     const row=e=>`<div style="margin-top:6px">${esc(e.date)} · ${AED(e.amount)}${e.payBy?` · ${e.payBy==='salary'?'Salary Deduction':'Company Paid'}`:''}${e.note?' · '+esc(e.note):''}</div>`;
+     body=`<div class="card"><b style="font-size:20px">${esc(person.name)}</b> <span class="muted">${esc(person.role)}</span></div>`
+     +(canSee('salary')?`<div class="card"><b>Salary</b><br>Total Salary ${AED(person.salary)}<br>This Month Fine Deduction ${AED(fine)}<br>Advance ${AED(adv)}${tv?`<br>Ticket/Visa Deduction ${AED(tv)}`:''}<br>Net Salary <b>${AED(person.salary-fine-adv-tv)}</b></div>`:'')
+     +(canSee('fine')?`<div class="card"><b>Fine</b> · Balance <b>${AED(fine)}</b>${fineRows.length?fineRows.map((e,i)=>`<div style="margin-top:6px">${i+1}. ${esc(e.date)} · Fine ${AED(e.amount)} · Innovation Fee ${AED(fineFee(e))} · Balance ${AED(fineBal(e))}</div>`).join(''):'<div class="muted">No fine</div>'}</div>`:'')
+     +(canSee('ticket')?`<div class="card"><b>Ticket Cost</b> · Total <b>${AED(sum(ticketRows,e=>e.amount))}</b>${ticketRows.length?ticketRows.map(row).join(''):'<div class="muted">No ticket cost</div>'}</div>`:'')
+     +(canSee('visa')?`<div class="card"><b>Visa Cost</b> · Total <b>${AED(sum(visaRows,e=>e.amount))}</b>${visaRows.length?visaRows.map(row).join(''):'<div class="muted">No visa cost</div>'}</div>`:'')
+     +(canSee('advance')?`<div class="card"><b>Advance</b> · Total <b>${AED(adv)}</b>${advRows.length?advRows.map(row).join(''):'<div class="muted">No advance</div>'}</div>`:'');
+   } else {
+     body=['Owner','Admin','Manager','Driver','Helper'].map(r=>
+      `<div class="card"><b>${r}</b> · ${S.staff.filter(x=>x.role===r).length}</div>`).join('')
+      +'<h3 style="margin:16px 12px 4px">Staff List</h3>'
+      +['Owner','Admin','Manager','Driver','Helper'].map(r=>S.staff.filter(x=>x.role===r).map(x=>
+        `<div class="card" style="cursor:pointer" onclick="staffPerson='${x.id}';render();window.scrollTo(0,0)"><b>${esc(x.name)}</b> <span class="muted">${esc(x.role)}</span> <span style="float:right">›</span></div>`).join('')).join('');
+   }
+ }
  else if(k==='approve'){const p=S.trips.filter(x=>x.rate==null&&!x.cashHidden);
    body=(canEdit('trip')||S.me.canApprove?`<div style="margin:12px"><button class="btn" onclick="tripForm()">+ Add Trip</button></div>`:'')+(p.length?p.map(x=>`<div class="card"><b>${esc(x.from)} → ${esc(x.to)}</b><br>
     <span class="muted">${esc(nameOf(x.driverId))} · ${esc(x.date)}</span>
@@ -454,7 +477,7 @@ function detailView(k){
    body=(k==='expense'?`<div class="card">Fuel ${AED(sum(list.filter(e=>e.type==='fuel'),e=>e.amount))} · Total ${AED(sum(list,e=>e.amount))}</div>`:'')+
    (canEdit(k)?`<div style="margin:12px"><button class="btn" onclick="expForm(null,'${map[k][0]}')">+ Add</button></div>`:'')+
    list.map(expCard).join('');}
- return `<div style="margin:12px"><button class="btn2" onclick="detail=null;render()">← ${t('back')}</button></div>
+ return `<div style="margin:12px"><button class="btn2" onclick="${k==='staffcount'&&staffPerson?"staffPerson=null;render()":"detail=null;staffPerson=null;render()"}">← ${t('back')}</button></div>
  <h2>${label} · ${dashTotal(k)}</h2>${body}`;
 }
 async function approve(id){try{await api('approveTrip',{id,rate:$('#rate_'+id).value,customer:$('#cust_'+id).value});
