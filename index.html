@@ -302,7 +302,7 @@ function detailView(k){
      const bal=sum(rows,e=>Math.max(0,e.amount-(e.paidAmount||0)));
      return `<div class="card"><b>${esc(nameOf(pid)||'—')}</b> · Balance <b>${AED(bal)}</b>`+
      rows.map(e=>`<div style="margin-top:8px">${esc(e.date)} · ${esc((S.vehicles.find(v=>v.id===e.vehicleId)||{}).number||'No vehicle')} · ${AED(e.amount)}${e.note?' · '+esc(e.note):''} · Balance ${AED(Math.max(0,e.amount-(e.paidAmount||0)))}`+
-     (canEdit('fine')?` <button class="small ghost" onclick="expForm('${e.id}')">Edit</button> <button class="small danger" onclick="del('expense','${e.id}')">Delete</button>`:'')+`</div>`).join('')+`</div>`;}).join('')
+     (canEdit('fine')?` <button class="small ghost" onclick="expForm('${e.id}')">Edit</button> <button class="small danger" onclick="del('expenses','${e.id}')">Delete</button>`:'')+`</div>`).join('')+`</div>`;}).join('')
     :'<div class="card">No fine</div>');}
  else {const map={fuel:['fuel'],expense:['fuel','maintenance','room','salik','parking','other'],
    advance:['advance'],visa:['visa'],ticket:['ticket']};
