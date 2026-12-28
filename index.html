@@ -47,7 +47,7 @@ const AED=n=>'AED '+Number(n||0).toLocaleString('en-US');
 const dubaiToday=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Dubai'});
 let S=null, view='home', detail=null, profileSection=null, accessPerson=null, month=dubaiToday().slice(0,7);
 let lang=localStorage.getItem('fa_lang')||'en';
-const T={en:{home:'Home',trips:'Trips',expense:'Expense',vehicles:'Vehicle List',staff:'Staff',profile:'Profile',dashboard:'Dashboard',salary:'Salary',tripEarn:'Trip Earn',labour:'Labour Earn',fuel:'Fuel',advance:'Advance',fine:'Fine',visa:'Visa Cost',ticket:'Ticket Cost',drivers:'Driver Details',approve:'Approve',login:'Login',register:'Register Company',demo:'Free demo 15 days, then AED 99/month',notifications:'Notifications',noNotif:'No notifications — no expiry near',add:'Add',edit:'Edit',del:'Delete',save:'Save',back:'Back',search:'Search'},
+const T={en:{home:'Home',trips:'Trips',expense:'Expense',vehicles:'Vehicle List',staff:'Staff',profile:'Profile',dashboard:'Dashboard',salary:'Total Salary',tripEarn:'Trip Earn',labour:'Labour Earn',fuel:'Fuel',advance:'Advance',fine:'Fine',visa:'Visa Cost',ticket:'Ticket Cost',drivers:'Driver Details',approve:'Approve',login:'Login',register:'Register Company',demo:'Free demo 15 days, then AED 99/month',notifications:'Notifications',noNotif:'No notifications — no expiry near',add:'Add',edit:'Edit',del:'Delete',save:'Save',back:'Back',search:'Search'},
 hi:{home:'होम',trips:'ट्रिप',expense:'खर्च',vehicles:'वाहन सूची',staff:'स्टाफ',profile:'प्रोफ़ाइल',dashboard:'डैशबोर्ड',salary:'वेतन',tripEarn:'ट्रिप कमाई',labour:'मज़दूरी कमाई',fuel:'डीज़ल',advance:'एडवांस',fine:'जुर्माना',visa:'वीज़ा खर्च',ticket:'टिकट खर्च',drivers:'ड्राइवर विवरण',approve:'मंज़ूरी',login:'लॉगिन',register:'कंपनी रजिस्टर करें',demo:'15 दिन मुफ़्त डेमो, फिर AED 99/महीना',notifications:'सूचनाएं',noNotif:'कोई सूचना नहीं',add:'जोड़ें',edit:'बदलें',del:'हटाएं',save:'सेव करें',back:'वापस',search:'खोजें'},
 ta:{home:'முகப்பு',trips:'பயணங்கள்',expense:'செலவு',vehicles:'வாகன பட்டியல்',staff:'பணியாளர்கள்',profile:'சுயவிவரம்',dashboard:'டாஷ்போர்டு',salary:'சம்பளம்',tripEarn:'பயண வருமானம்',labour:'தொழிலாளர் வருமானம்',fuel:'எரிபொருள்',advance:'முன்பணம்',fine:'அபராதம்',visa:'விசா செலவு',ticket:'டிக்கெட் செலவு',drivers:'ஓட்டுநர் விவரம்',approve:'ஒப்புதல்',login:'உள்நுழை',register:'நிறுவனம் பதிவு',demo:'15 நாள் இலவச டெமோ, பிறகு AED 99/மாதம்',notifications:'அறிவிப்புகள்',noNotif:'அறிவிப்பு இல்லை',add:'சேர்',edit:'மாற்று',del:'நீக்கு',save:'சேமி',back:'பின்',search:'தேடு'}};
 const t=k=>(T[lang]&&T[lang][k])||T.en[k]||k;
@@ -119,7 +119,7 @@ const DASHDEF=[['salary','salary'],['trip','tripEarn'],['labour','labour'],['fue
  ['advance','advance'],['fine','fine'],['visa','visa'],['ticket','ticket'],['vehicles','vehicles'],['staffcount','staff'],['approve','approve']];
 function dashTotal(k){const tr=S.trips.filter(x=>inMonth(x.date)), ex=S.expenses.filter(x=>inMonth(x.date));
  const et=ty=>sum(ex.filter(e=>ty.includes(e.type)),e=>e.amount);
- switch(k){case 'salary':return AED(sum(S.staff.filter(s=>s.active),s=>s.salary));
+ switch(k){case 'salary':return AED(sum(S.staff,s=>s.salary));
   case 'trip':return AED(sum(tr,x=>x.rate||0));
   case 'labour':return AED(et(['labour','night']));
   case 'fuel':return AED(et(['fuel']));
