@@ -116,7 +116,7 @@ async function doRegister(){if($('#p1').value!==$('#p2').value){$('#e').textCont
 
 /* ---------- main render ---------- */
 const DASHDEF=[['salary','salary'],['trip','tripEarn'],['labour','labour'],['fuel','fuel'],['expense','expense'],
- ['advance','advance'],['fine','fine'],['visa','visa'],['ticket','ticket'],['vehicles','vehicles'],['drivers','drivers'],['approve','approve']];
+ ['advance','advance'],['fine','fine'],['visa','visa'],['ticket','ticket'],['vehicles','vehicles'],['drivers','drivers'],['staffcount','staff'],['approve','approve']];
 function dashTotal(k){const tr=S.trips.filter(x=>inMonth(x.date)), ex=S.expenses.filter(x=>inMonth(x.date));
  const et=ty=>sum(ex.filter(e=>ty.includes(e.type)),e=>e.amount);
  switch(k){case 'salary':return AED(sum(S.staff.filter(s=>s.active),s=>s.salary));
@@ -129,6 +129,7 @@ function dashTotal(k){const tr=S.trips.filter(x=>inMonth(x.date)), ex=S.expenses
   case 'visa':return AED(et(['visa']));case 'ticket':return AED(et(['ticket']));
   case 'vehicles':return S.vehicles.length;
   case 'drivers':return S.staff.filter(s=>s.role==='Driver').length;
+  case 'staffcount':return S.staff.length;
   case 'approve':return S.trips.filter(x=>x.rate==null&&!x.cashHidden).length;}}
 function canSee(k){return S.me.role==='Admin'||!!(S.me.dash&&S.me.dash[k]&&S.me.dash[k].see);}
 function canEdit(k){return S.me.role==='Admin'||!!(S.me.dash&&S.me.dash[k]&&S.me.dash[k].edit);}
@@ -285,6 +286,8 @@ function detailView(k){
    ${canEdit('labour')?`<div style="margin:12px"><button class="btn" onclick="expForm(null,'labour')">+ Add</button></div>`:''}`+[...l,...n].map(expCard).join('');}
  else if(k==='vehicles'){body=vehiclesView();}
  else if(k==='drivers'){body=(S.me.role==='Admin'?`<div style="margin:12px"><button class="btn" onclick="staffForm()">+ Add Driver</button></div>`:'')+(S.staff.filter(s=>s.role==='Driver').map(staffCard).join('')||'<div class="card">No drivers.</div>');}
+ else if(k==='staffcount'){body=['Owner','Admin','Manager','Driver','Helper'].map(r=>
+   `<div class="card"><b>${r}</b> · ${S.staff.filter(x=>x.role===r).length}</div>`).join('');}
  else if(k==='approve'){const p=S.trips.filter(x=>x.rate==null&&!x.cashHidden);
    body=(canEdit('trip')||S.me.canApprove?`<div style="margin:12px"><button class="btn" onclick="tripForm()">+ Add Trip</button></div>`:'')+(p.length?p.map(x=>`<div class="card"><b>${esc(x.from)} → ${esc(x.to)}</b><br>
     <span class="muted">${esc(nameOf(x.driverId))} · ${esc(x.date)}</span>
