@@ -319,7 +319,7 @@ function staffCard(s){return `<div class="card"><div class="row">
  <div class="avatar">${esc(s.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase())}</div>
  <div class="grow"><b>${esc(s.name)}</b> <span class="pill ${s.active?'green':'grey'}">${s.active?'Active':'Inactive'}</span><br>
  <span class="muted">${esc(s.role)}${s.vehicleId?' · '+esc((S.vehicles.find(v=>v.id===s.vehicleId)||{}).number||''):''}</span>
- ${s.joiningDate?`<div class="muted">Duty Joining Date: ${esc(s.joiningDate)}</div>`:''}${s.leaveDate?`<div class="muted">Leave Date: ${esc(s.leaveDate)}</div>`:''}${[['Passport',s.passport],['Visa',s.visa],['Licence',s.licence],['Jafza Gate Pass',s.jafza],['Insurance',s.insurance],['Labour Card',s.labourCard],['Custom Card',s.customCard],['Eid',s.eid]].map(([l,d])=>d?
+ ${['Admin','Manager'].includes(S.me.role)&&s.joiningDate?`<div class="muted">Duty Joining Date: ${esc(s.joiningDate)}</div>`:''}${['Admin','Manager'].includes(S.me.role)&&s.leaveDate?`<div class="muted">Leave Date: ${esc(s.leaveDate)}</div>`:''}${[['Passport',s.passport],['Visa',s.visa],['Licence',s.licence],['Jafza Gate Pass',s.jafza],['Insurance',s.insurance],['Labour Card',s.labourCard],['Custom Card',s.customCard],['Eid',s.eid]].map(([l,d])=>d?
   `<div class="row" style="margin-top:4px"><span class="grow muted">${l}: ${esc(d)}</span>${expiryBadge(d)}</div>`:'').join('')}
  </div>${S.me.role==='Admin'?`<div><button class="small ghost" onclick="staffForm('${s.id}')">${t('edit')}</button>
  <button class="small danger" onclick="del('staff','${s.id}')">${t('del')}</button></div>`:''}</div></div>`;}
