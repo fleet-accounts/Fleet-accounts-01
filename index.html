@@ -319,7 +319,7 @@ function staffCard(s){return `<div class="card"><div class="row">
  <div class="avatar">${esc(s.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase())}</div>
  <div class="grow"><b>${esc(s.name)}</b> <span class="pill ${s.active?'green':'grey'}">${s.active?'Active':'Inactive'}</span><br>
  <span class="muted">${esc(s.role)}${s.vehicleId?' · '+esc((S.vehicles.find(v=>v.id===s.vehicleId)||{}).number||''):''}</span>
- ${[['Passport',s.passport],['Visa',s.visa],['Licence',s.licence],['Jafza Gate Pass',s.jafza],['Insurance',s.insurance],['Labour Card',s.labourCard],['Custom Card',s.customCard],['Eid',s.eid]].map(([l,d])=>d?
+ ${s.joiningDate?`<div class="muted">Duty Joining Date: ${esc(s.joiningDate)}</div>`:''}${s.leaveDate?`<div class="muted">Leave Date: ${esc(s.leaveDate)}</div>`:''}${[['Passport',s.passport],['Visa',s.visa],['Licence',s.licence],['Jafza Gate Pass',s.jafza],['Insurance',s.insurance],['Labour Card',s.labourCard],['Custom Card',s.customCard],['Eid',s.eid]].map(([l,d])=>d?
   `<div class="row" style="margin-top:4px"><span class="grow muted">${l}: ${esc(d)}</span>${expiryBadge(d)}</div>`:'').join('')}
  </div>${S.me.role==='Admin'?`<div><button class="small ghost" onclick="staffForm('${s.id}')">${t('edit')}</button>
  <button class="small danger" onclick="del('staff','${s.id}')">${t('del')}</button></div>`:''}</div></div>`;}
@@ -484,12 +484,14 @@ function staffForm(id){const s=S.staff.find(x=>x.id===id)||{};
  <label>Labour Card expiry</label><input id="f_lab" type="date" value="${esc(s.labourCard||'')}">
  <label>Custom Card expiry (optional)</label><input id="f_cus" type="date" value="${esc(s.customCard||'')}">
  <label>Eid expiry</label><input id="f_eid" type="date" value="${esc(s.eid||'')}">
+ <label>Duty Joining Date</label><input id="f_join" type="date" value="${esc(s.joiningDate||'')}">
+ <label>Leave Date</label><input id="f_leave" type="date" value="${esc(s.leaveDate||'')}">
  <label>Assigned vehicle</label><select id="f_veh">${vehicleOptions(s.vehicleId)}</select>
  <div class="err" id="e"></div><button class="btn" onclick="saveStaff('${id||''}')">${t('save')}</button>`);}
 async function saveStaff(id){if(!$('#f_name').value.trim()){$('#e').textContent='Name required';return;}
  const item={id:id||undefined,name:$('#f_name').value,role:$('#f_role').value,
  salary:$('#f_sal').value||undefined,pin:$('#f_pin').value||undefined,passport:$('#f_pass').value,
- visa:$('#f_visa').value,licence:$('#f_lic').value,jafza:$('#f_jafza').value,insurance:$('#f_ins').value,labourCard:$('#f_lab').value,customCard:$('#f_cus').value,eid:$('#f_eid').value,vehicleId:$('#f_veh').value};
+ visa:$('#f_visa').value,licence:$('#f_lic').value,jafza:$('#f_jafza').value,insurance:$('#f_ins').value,labourCard:$('#f_lab').value,customCard:$('#f_cus').value,eid:$('#f_eid').value,joiningDate:$('#f_join').value,leaveDate:$('#f_leave').value,vehicleId:$('#f_veh').value};
  try{await api('save',{kind:'staff',item});closeSheet();await refresh();toast('Saved');}
  catch(e){$('#e').textContent=e.message;}}
 
