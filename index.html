@@ -134,6 +134,8 @@ function alerts(){if(!S)return[];const out=[];
 const nameOf=id=>(S.staff.find(s=>s.id===id)||{}).name||'';
 const inMonth=d=>(d||'').startsWith(month);
 const sum=(arr,f)=>arr.reduce((a,x)=>a+(f(x)||0),0);
+const fineFee=e=>e.innovationFee===undefined||e.innovationFee===null?20:Number(e.innovationFee||0);
+const fineBal=e=>Math.max(0,(e.amount||0)+fineFee(e)-(e.paidAmount||0));
 /* ---------- auth screens ---------- */
 let authView='login';
 function langSel(){return `<select onchange="lang=this.value;localStorage.setItem('fa_lang',lang);if(S)render();else if(authView==='register')registerScreen();else if(authView==='setup')boot();else loginScreen()" style="width:auto">
@@ -217,7 +219,7 @@ function dashTotal(k){const tr=S.trips.filter(x=>inMonth(x.date)), ex=S.expenses
   case 'fuel':return AED(et(['fuel']));
   case 'expense':return AED(et(['fuel','maintenance','room','salik','parking','other']));
   case 'advance':return AED(et(['advance']));
-  case 'fine':return AED(sum(S.expenses.filter(e=>e.type==='fine'&&(e.date||'').slice(0,7)<=month),e=>Math.max(0,e.amount-(e.paidAmount||0))));
+  case 'fine':return AED(sum(S.expenses.filter(e=>e.type==='fine'&&(e.date||'').slice(0,7)<=month),e=>fineBal(e)));
   case 'visa':return AED(et(['visa']));case 'ticket':return AED(et(['ticket']));
   case 'vehicles':return S.vehicles.length;
   case 'drivers':return S.staff.filter(s=>s.role==='Driver').length;
@@ -227,7 +229,7 @@ function canSee(k){return S.me.role==='Admin'||!!(S.me.dash&&S.me.dash[k]&&S.me.
 function canEdit(k){return S.me.role==='Admin'||!!(S.me.dash&&S.me.dash[k]&&S.me.dash[k].edit);}
 function render(){
  if(!S)return loginScreen();
- const plan=S.company.plan, al=alerts(); const fineAlert=S.me.role==='Driver'?S.expenses.filter(e=>e.type==='fine'&&e.amount-(e.paidAmount||0)>0).length:0;
+ const plan=S.company.plan, al=alerts(); const fineAlert=S.me.role==='Driver'?S.expenses.filter(e=>e.type==='fine'&&fineBal(e)>0).length:0;
  const newCount=(S.newCompanies||[]).length;
  let body='';
  if(plan.status==='expired') body=`<div class="card" style="text-align:center"><h3>Demo / plan expired</h3>
@@ -265,9 +267,9 @@ function homeView(newCount){
 function shiftMonth(n){const[y,m]=month.split('-').map(Number);const d=new Date(y,m-1+n,1);
  month=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');render();}
 function notifSheet(){const al=alerts();const nc=S.newCompanies||[];
- const myFines=S.me.role==='Driver'?S.expenses.filter(e=>e.type==='fine'&&e.amount-(e.paidAmount||0)>0):[];
+ const myFines=S.me.role==='Driver'?S.expenses.filter(e=>e.type==='fine'&&fineBal(e)>0):[];
  sheet(`<h3>${t('notifications')}</h3>
- ${myFines.map(e=>`<div class="card" style="margin:8px 0"><b>Traffic fine ${AED(e.amount)}</b><br><span class="muted">${esc(e.date)} · ${esc(e.vehicleNumber||(S.vehicles.find(v=>v.id===e.vehicleId)||{}).number||'')} · Balance ${AED(Math.max(0,e.amount-(e.paidAmount||0)))}</span></div>`).join('')}
+ ${myFines.map(e=>`<div class="card" style="margin:8px 0"><b>Traffic fine ${AED(e.amount)} · Innovation Fee ${AED(fineFee(e))}</b><br><span class="muted">${esc(e.date)} · ${esc(e.vehicleNumber||(S.vehicles.find(v=>v.id===e.vehicleId)||{}).number||'')} · Balance ${AED(fineBal(e))}</span></div>`).join('')}
  ${nc.map(c=>`<div class="card" style="margin:8px 0"><b>New company registered</b><br>${esc(c.name)} · ${esc(c.phone)}</div>`).join('')}
  ${al.length?`<p class="muted">Expiry alerts ${al.length}</p>`+al.map(a=>
    `<div class="card" style="margin:8px 0"><b>${esc(a.label)}</b><br><span class="muted">${esc(a.text)}</span></div>`).join('')
@@ -301,7 +303,7 @@ function expCanEdit(e){if(S.me.role==='Admin')return true;
 function expCard(e){return `<div class="card"><div class="row"><div class="grow">
  <b>${esc((EXPTYPES.find(x=>x[0]===e.type)||[])[1]||e.type)} · ${AED(e.amount)}</b><br>
  <span class="muted">${esc(nameOf(e.personId))} · ${esc(e.date)} ${esc(e.note||'')}
- ${e.type==='fine'?'· Balance '+AED(Math.max(0,e.amount-(e.paidAmount||0))):''}
+ ${e.type==='fine'?'· Innovation Fee '+AED(fineFee(e))+' · Balance '+AED(fineBal(e)):''}
  ${e.km?'· '+e.km+' km':''}${e.litres?' · '+e.litres+' L':''}</span>
  ${e.photo?`<br><img class="doc" src="${e.photo}">`:''}</div>
  <div>${expCanEdit(e)?`<button class="small ghost" onclick="expForm('${e.id}')">${t('edit')}</button>
@@ -366,7 +368,7 @@ function detailView(k){
  const label=t((DASHDEF.find(d=>d[0]===k)||[])[1]||k);
  let body='';
  const ex=S.expenses.filter(x=>inMonth(x.date));
- if(k==='salary'){body=S.staff.map(s=>{const fine=sum(S.expenses.filter(e=>e.type==='fine'&&e.personId===s.id&&(e.date||'').slice(0,7)<=month),e=>Math.max(0,e.amount-(e.paidAmount||0)));
+ if(k==='salary'){body=S.staff.map(s=>{const fine=sum(S.expenses.filter(e=>e.type==='fine'&&e.personId===s.id&&(e.date||'').slice(0,7)<=month),e=>fineBal(e));
    const adv=sum(ex.filter(e=>e.type==='advance'&&e.personId===s.id),e=>e.amount);
    return `<div class="card"><b>${esc(s.name)}</b> <span class="muted">${esc(s.role)}</span><br>
    Total Salary ${AED(s.salary)}<br>This Month Fine Deduction ${AED(fine)}<br>Advance ${AED(adv)}<br>Salary <b>${AED(s.salary-fine-adv)}</b>
@@ -389,13 +391,13 @@ function detailView(k){
     <label>Customer / Company</label><input id="cust_${x.id}" value="${esc(x.customer||'')}">
     <button class="btn" onclick="approve('${x.id}')">Approve</button></div>`).join('')
     :'<div class="card">No pending approvals</div>');}
- else if(k==='fine'){const list=S.expenses.filter(e=>e.type==='fine'&&(e.date||'').slice(0,7)<=month&&(inMonth(e.date)||e.amount-(e.paidAmount||0)>0));
+ else if(k==='fine'){const list=S.expenses.filter(e=>e.type==='fine'&&(e.date||'').slice(0,7)<=month&&(inMonth(e.date)||fineBal(e)>0));
    const people=[...new Set(list.map(e=>e.personId||''))];
    body=(canEdit('fine')?`<div style="margin:12px"><button class="btn" onclick="expForm(null,'fine')">+ Add</button></div>`:'')+
    (people.length?people.map(pid=>{const rows=list.filter(e=>(e.personId||'')===pid).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
-     const bal=sum(rows,e=>Math.max(0,e.amount-(e.paidAmount||0)));
+     const bal=sum(rows,e=>fineBal(e));
      return `<div class="card"><b>${esc(nameOf(pid)||'—')}</b> · Balance <b>${AED(bal)}</b>`+
-     rows.map(e=>`<div style="margin-top:8px">${esc(e.date)} · ${esc(e.vehicleNumber||(S.vehicles.find(v=>v.id===e.vehicleId)||S.vehicles.find(v=>v.id===(S.staff.find(x=>x.id===e.personId)||{}).vehicleId)||{}).number||'No vehicle')} · ${AED(e.amount)}${e.note?' · '+esc(e.note):''} · Balance ${AED(Math.max(0,e.amount-(e.paidAmount||0)))}`+
+     rows.map(e=>`<div style="margin-top:8px">${esc(e.date)} · ${esc(e.vehicleNumber||(S.vehicles.find(v=>v.id===e.vehicleId)||S.vehicles.find(v=>v.id===(S.staff.find(x=>x.id===e.personId)||{}).vehicleId)||{}).number||'No vehicle')} · Fine ${AED(e.amount)} · Innovation Fee ${AED(fineFee(e))}${e.note?' · '+esc(e.note):''} · Balance ${AED(fineBal(e))}`+
      (canEdit('fine')?` <button class="small ghost" onclick="expForm('${e.id}')">Edit</button> <button class="small danger" onclick="del('expenses','${e.id}')">Delete</button>`:'')+`</div>`).join('')+`</div>`;}).join('')
     :'<div class="card">No fine</div>');}
  else {const map={fuel:['fuel'],expense:['fuel','maintenance','room','salik','parking','other'],
@@ -459,14 +461,15 @@ function expForm(id,type){const x=S.expenses.find(v=>v.id===id)||{type:type||'fu
  <label>Amount (AED)</label><input id="f_amt" type="number" value="${x.amount??''}">
  <label>Date</label><input id="f_date" type="date" value="${esc(x.date||today())}">
  <label>Paid amount (fine only)</label><input id="f_paidamt" type="number" value="${x.paidAmount||0}">
+ <label>Innovation Fee (AED) (fine only)</label><input id="f_innov" type="number" min="0" value="${x.type==='fine'?(x.innovationFee??20):20}">
  <label>Odometer km (fuel)</label><input id="f_km" type="number" value="${x.km||''}">
  <label>Litres (fuel)</label><input id="f_litres" type="number" value="${x.litres||''}">
  <label>Note</label><input id="f_note" value="${esc(x.note||'')}">
  <label>Photo</label><input type="file" accept="image/*" onchange="readFile(this,v=>_photo=v)">
  <div class="err" id="e"></div><button class="btn" onclick="saveExp('${id||''}')">${t('save')}</button>`);}
-async function saveExp(id){if($('#f_amt').value===''||Number($('#f_amt').value)<0||!$('#f_date').value){$('#e').textContent='Amount and Date required';return;}
+async function saveExp(id){if($('#f_amt').value===''||Number($('#f_amt').value)<0||Number($('#f_innov').value)<0||!$('#f_date').value){$('#e').textContent='Amount and Date required';return;}
  const item={id:id||undefined,type:$('#f_type').value,vehicleId:$('#f_vehicle').value,
- amount:$('#f_amt').value,date:$('#f_date').value,paidAmount:$('#f_paidamt').value,km:$('#f_km').value,
+ amount:$('#f_amt').value,date:$('#f_date').value,paidAmount:$('#f_paidamt').value,innovationFee:$('#f_innov').value,km:$('#f_km').value,
  litres:$('#f_litres').value,note:$('#f_note').value,photo:_photo};
  if(S.me.role!=='Driver')item.personId=$('#f_person').value;
  try{await api('save',{kind:'expenses',item});closeSheet();await refresh();toast('Saved');}
