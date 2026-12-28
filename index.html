@@ -287,7 +287,7 @@ function render(){
  $('#app').innerHTML=`<header><img class="head-photo" alt="" src="${TRUCK_IMG}">
   <div class="head-inner"><span class="head-date">${new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</span>
   <div class="co">${esc(S.company.name)}</div>
-  ${S.company.name.trim().toLowerCase()==='obaid al mansoori'?'<div class="co-sub">Clearing and Forwarding LLC</div>':''}
+  ${S.company.name.toLowerCase().includes('obaid')?'<div class="co-sub">Clearing and Forwarding LLC</div>':''}
   <div class="head-user"><div class="avatar">${esc(S.me.name[0]||'?')}</div>
   <div><b>${esc(S.me.name)}</b><br><span class="role">${esc(S.me.role)}</span></div></div></div>
   <button class="bell" onclick="notifSheet()">🔔${al.length+newCount+fineAlert+leaveAlert?`<span class="badge">${al.length+newCount+fineAlert+leaveAlert}</span>`:''}</button></header>
