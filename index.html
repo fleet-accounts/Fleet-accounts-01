@@ -169,7 +169,11 @@ function loginScreen(){authView='login';authShell(`<div class="card">
  <div class="err" id="e"></div><button class="btn" onclick="doLogin()">${t('login')}</button>
  <p style="text-align:center"><a href="#" onclick="event.preventDefault();alert('Forgot password? Please contact your Admin. Admin will set a new password for you.')">Forgot password?</a></p>
  <p class="muted" style="text-align:center">${t('demo')}</p>
- <button class="btn2" style="width:100%" onclick="registerScreen()">${t('register')}</button></div>`);}
+ <button class="btn2" style="width:100%" onclick="registerScreen()">${t('register')}</button></div>
+ <div style="text-align:center;color:#ecfdf5;padding:18px 12px 6px">
+ <div dir="rtl" style="font-size:22px;line-height:1.9;font-weight:700">إِنَّ اللَّهَ يُحِبُّ إِذَا عَمِلَ أَحَدُكُمْ عَمَلًا أَنْ يُتْقِنَهُ</div>
+ <div style="margin-top:6px;font-size:15px;color:#a7f3d0">“Allah loves that when one of you does a job, he does it with excellence.”</div>
+ <div style="margin-top:4px;font-size:13px;color:#94a3b8">— Prophet Muhammad ﷺ</div></div>`);}
 async function doLogin(){try{await api('login',{code:$('#code').value,name:$('#name').value,pin:$('#pin').value});
  S=await api('state');view='home';detail=null;render();}catch(e){$('#e').textContent=e.message;}}
 function registerScreen(){authView='register';authShell(`<div class="card"><h3>${t('register')}</h3>
