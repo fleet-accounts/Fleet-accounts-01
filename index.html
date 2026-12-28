@@ -136,6 +136,7 @@ async function boot(){
  }catch(e){ $('#app').innerHTML='<div class="card">Server starting… please wait.</div>'; setTimeout(boot,4000); }
 }
 function authShell(inner){$('#app').innerHTML=`<div class="auth">
+ <div dir="rtl" style="text-align:center;color:#ecfdf5;font-size:30px;font-weight:700;padding:18px 12px 0;line-height:1.8">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
  <div class="auth-lang">${langSel()}</div>
  <div class="auth-grid">
   <section class="auth-brand">
