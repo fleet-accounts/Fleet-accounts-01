@@ -412,7 +412,7 @@ function detailView(k){
    const adv=sum(ex.filter(e=>e.type==='advance'&&e.personId===s.id),e=>e.amount);
    const tv=sum(ex.filter(e=>['ticket','visa'].includes(e.type)&&e.payBy==='salary'&&e.personId===s.id),e=>e.amount);
    return `<div class="card"><b>${esc(s.name)}</b> <span class="muted">${esc(s.role)}</span><br>
-   Total Salary ${AED(s.salary)}<br>This Month Fine Deduction ${AED(fine)}<br>Advance ${AED(adv)}${tv?`<br>Ticket/Visa Deduction ${AED(tv)}`:''}
+   Total Salary ${AED(s.salary)}<br>This Month Fine Deduction ${AED(fine)}<br>Advance ${AED(adv)}${tv?`<br>Ticket/Visa Deduction ${AED(tv)}`:''}<div style="text-align:right;margin-top:8px"><span style="background:linear-gradient(145deg,#059669,#0284c7);color:#fff;padding:6px 14px;border-radius:999px;font-weight:800">Total ${AED(s.salary-fine-adv-tv)}</span></div>
    ${S.me.role==='Admin'?`<div style="margin-top:8px"><button class="small ghost" onclick="staffForm('${s.id}')">${t('edit')}</button>
    <button class="small danger" onclick="del('staff','${s.id}')">${t('del')}</button></div>`:''}</div>`;}).join('')+
    (S.me.role==='Admin'?`<div style="margin:12px"><button class="btn" onclick="staffForm()">+ Add Staff</button></div>`:'');}
@@ -435,7 +435,7 @@ function detailView(k){
      const tv=sum(ex.filter(e=>['ticket','visa'].includes(e.type)&&e.payBy==='salary'&&e.personId===person.id),e=>e.amount);
      const row=e=>`<div style="margin-top:6px">${esc(e.date)} · ${AED(e.amount)}${e.payBy?` · ${e.payBy==='salary'?'Salary Deduction':'Company Paid'}`:''}${e.note?' · '+esc(e.note):''}</div>`;
      body=`<div class="card"><b style="font-size:20px">${esc(person.name)}</b> <span class="muted">${esc(person.role)}</span></div>`
-     +(canSee('salary')?`<div class="card"><b>Salary</b><br>Total Salary ${AED(person.salary)}<br>This Month Fine Deduction ${AED(fine)}<br>Advance ${AED(adv)}${tv?`<br>Ticket/Visa Deduction ${AED(tv)}`:''}</div>`:'')
+     +(canSee('salary')?`<div class="card"><b>Salary</b><br>Total Salary ${AED(person.salary)}<br>This Month Fine Deduction ${AED(fine)}<br>Advance ${AED(adv)}${tv?`<br>Ticket/Visa Deduction ${AED(tv)}`:''}<div style="text-align:right;margin-top:8px"><span style="background:linear-gradient(145deg,#059669,#0284c7);color:#fff;padding:6px 14px;border-radius:999px;font-weight:800">Total ${AED(person.salary-fine-adv-tv)}</span></div></div>`:'')
      +(canSee('fine')?`<div class="card"><b>Fine</b> · Balance <b>${AED(fine)}</b>${fineRows.length?fineRows.map((e,i)=>`<div style="margin-top:6px">${i+1}. ${esc(e.date)} · Fine ${AED(e.amount)} · Innovation Fee ${AED(fineFee(e))} · Balance ${AED(fineBal(e))}</div>`).join(''):'<div class="muted">No fine</div>'}</div>`:'')
      +(canSee('ticket')?`<div class="card"><b>Ticket Cost</b> · Total <b>${AED(sum(ticketRows,e=>e.amount))}</b>${ticketRows.length?ticketRows.map(row).join(''):'<div class="muted">No ticket cost</div>'}</div>`:'')
      +(canSee('visa')?`<div class="card"><b>Visa Cost</b> · Total <b>${AED(sum(visaRows,e=>e.amount))}</b>${visaRows.length?visaRows.map(row).join(''):'<div class="muted">No visa cost</div>'}</div>`:'')
