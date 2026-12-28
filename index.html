@@ -80,9 +80,13 @@ async function boot(){
   try{ S=await api('state'); render(); }catch(e){ loginScreen(); }
  }catch(e){ $('#app').innerHTML='<div class="card">Server starting… please wait.</div>'; setTimeout(boot,4000); }
 }
-function authShell(inner){$('#app').innerHTML=`<header><div class="co">FleetAccount</div>
- <div class="muted" style="color:#94a3b8">Transport company accounts, simple.</div>
- <div style="position:absolute;right:16px;top:16px">${langSel()}</div></header><main>${inner}</main>`;}
+function authShell(inner){$('#app').innerHTML=`<div style="min-height:100vh;background:linear-gradient(160deg,#0f172a 0%,#134e4a 55%,#065f46 100%);position:relative;overflow:hidden">
+ <div style="position:absolute;right:-30px;bottom:40px;font-size:220px;opacity:.14;line-height:1">🚛</div>
+ <div style="position:absolute;left:-20px;top:120px;font-size:120px;opacity:.10;line-height:1">🚚</div>
+ <header style="background:transparent;position:relative"><div class="co">FleetAccount</div>
+ <div class="muted" style="color:#a7f3d0">Transport company accounts, simple.</div>
+ <div style="position:absolute;right:16px;top:16px">${langSel()}</div></header>
+ <main style="position:relative">${inner}</main></div>`;}
 function setupScreen(st){authView='setup';authShell(`<div class="card"><h3>First setup</h3>
  ${st.persistent?'':'<div class="banner">Warning: DATABASE_URL is not set. Data will be lost on redeploy. Add Neon DATABASE_URL in Render first (see README).</div>'}
  <label>Company name</label><input id="co" value="Obaid Al Mansoori">
@@ -95,8 +99,9 @@ async function doSetup(){try{const r=await api('setup',{companyName:$('#co').val
  toast('Ready. Company Code: '+r.code); loginScreen();}catch(e){$('#e').textContent=e.message;}}
 function loginScreen(){authView='login';authShell(`<div class="card">
  <label>Company Code</label><input id="code" placeholder="Old users: leave blank">
- <label>Name</label><input id="name"><label>PIN</label><input id="pin" type="password" inputmode="numeric">
+ <label>Username</label><input id="name"><label>Password</label><input id="pin" type="password" inputmode="numeric">
  <div class="err" id="e"></div><button class="btn" onclick="doLogin()">${t('login')}</button>
+ <p style="text-align:center"><a href="#" onclick="event.preventDefault();alert('Forgot password? Please contact your Admin. Admin will set a new password for you.')">Forgot password?</a></p>
  <p class="muted" style="text-align:center">${t('demo')}</p>
  <button class="btn2" style="width:100%" onclick="registerScreen()">${t('register')}</button></div>`);}
 async function doLogin(){try{await api('login',{code:$('#code').value,name:$('#name').value,pin:$('#pin').value});
