@@ -116,7 +116,7 @@ async function doRegister(){if($('#p1').value!==$('#p2').value){$('#e').textCont
 
 /* ---------- main render ---------- */
 const DASHDEF=[['salary','salary'],['trip','tripEarn'],['labour','labour'],['fuel','fuel'],['expense','expense'],
- ['advance','advance'],['fine','fine'],['visa','visa'],['ticket','ticket'],['vehicles','vehicles'],['drivers','drivers'],['staffcount','staff'],['approve','approve']];
+ ['advance','advance'],['fine','fine'],['visa','visa'],['ticket','ticket'],['vehicles','vehicles'],['staffcount','staff'],['approve','approve']];
 function dashTotal(k){const tr=S.trips.filter(x=>inMonth(x.date)), ex=S.expenses.filter(x=>inMonth(x.date));
  const et=ty=>sum(ex.filter(e=>ty.includes(e.type)),e=>e.amount);
  switch(k){case 'salary':return AED(sum(S.staff.filter(s=>s.active),s=>s.salary));
