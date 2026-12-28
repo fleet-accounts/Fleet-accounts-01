@@ -152,6 +152,14 @@ function alerts(){if(!S)return[];const out=[];
  S.staff.forEach(s=>['passport','visa','licence','jafza','insurance','labourCard','customCard','eid'].forEach(k=>{const d=daysLeft(s[k]);
    if(d!==null&&d<=60)out.push({label:s.name,text:k[0].toUpperCase()+k.slice(1)+', '+s[k]+', '+(d<0?'expired '+(-d)+' days ago':d+' days left'),d});}));
  return out.sort((a,b)=>a.d-b.d);}
+const canLeave=()=>!!S&&['Admin','Owner'].includes(S.me.role);
+function leaveList(){if(!canLeave())return[];
+ return S.staff.filter(p=>p.active&&p.leaveInfo&&(p.leaveInfo.eligible||p.leaveInfo.days<=60))
+  .sort((a,b)=>a.leaveInfo.days-b.leaveInfo.days);}
+function leaveBadge(p){if(!canLeave()||!p.leaveInfo)return '';
+ if(p.leaveInfo.eligible)return '<span class="pill green">Leave Eligible</span>';
+ if(p.leaveInfo.days<=60)return `<span class="pill amber">Leave in ${p.leaveInfo.days} day${p.leaveInfo.days===1?'':'s'}</span>`;
+ return '';}
 const nameOf=id=>(S.staff.find(s=>s.id===id)||{}).name||'';
 const inMonth=d=>(d||'').startsWith(month);
 const sum=(arr,f)=>arr.reduce((a,x)=>a+(f(x)||0),0);
@@ -250,7 +258,7 @@ function canSee(k){return S.me.role==='Admin'||!!(S.me.dash&&S.me.dash[k]&&S.me.
 function canEdit(k){return S.me.role==='Admin'||!!(S.me.dash&&S.me.dash[k]&&S.me.dash[k].edit);}
 function render(){
  if(!S)return loginScreen();
- const plan=S.company.plan, al=alerts(); const fineAlert=S.me.role==='Driver'?S.expenses.filter(e=>e.type==='fine'&&fineBal(e)>0).length:0;
+ const plan=S.company.plan, al=alerts(); const fineAlert=S.me.role==='Driver'?S.expenses.filter(e=>e.type==='fine'&&fineBal(e)>0).length:0; const leaveAlert=leaveList().length;
  const newCount=(S.newCompanies||[]).length;
  let body='';
  if(plan.status==='expired') body=`<div class="card" style="text-align:center"><h3>Demo / plan expired</h3>
@@ -267,7 +275,7 @@ function render(){
   <div class="co">${esc(S.company.name)}</div>
   <div class="row" style="margin-top:10px"><div class="avatar">${esc(S.me.name[0]||'?')}</div>
   <div><b>${esc(S.me.name)}</b><br><span class="role">${esc(S.me.role)}</span></div></div>
-  <button class="bell" onclick="notifSheet()">🔔${al.length+newCount+fineAlert?`<span class="badge">${al.length+newCount+fineAlert}</span>`:''}</button></header>
+  <button class="bell" onclick="notifSheet()">🔔${al.length+newCount+fineAlert+leaveAlert?`<span class="badge">${al.length+newCount+fineAlert+leaveAlert}</span>`:''}</button></header>
   <main>${plan.status==='demo'?`<div class="banner">Free demo: ${plan.daysLeft} days left. Then AED 99/month.</div>`:''}
   ${!S.persistent?'<div class="banner">Warning: database not connected (DATABASE_URL missing). Data may be lost.</div>':''}
   ${body}</main>
@@ -288,13 +296,14 @@ function homeView(newCount){
 function shiftMonth(n){const[y,m]=month.split('-').map(Number);const d=new Date(y,m-1+n,1);
  month=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');render();}
 function notifSheet(){const al=alerts();const nc=S.newCompanies||[];
- const myFines=S.me.role==='Driver'?S.expenses.filter(e=>e.type==='fine'&&fineBal(e)>0):[];
+ const myFines=S.me.role==='Driver'?S.expenses.filter(e=>e.type==='fine'&&fineBal(e)>0):[]; const leaves=leaveList();
  sheet(`<h3>${t('notifications')}</h3>
  ${myFines.map(e=>`<div class="card" style="margin:8px 0"><b>Traffic fine ${AED(e.amount)} · Innovation Fee ${AED(fineFee(e))}</b><br><span class="muted">${esc(e.date)} · ${esc(e.vehicleNumber||(S.vehicles.find(v=>v.id===e.vehicleId)||{}).number||'')} · Balance ${AED(fineBal(e))}</span></div>`).join('')}
+ ${leaves.map(p=>`<div class="card" style="margin:8px 0"><b>${esc(p.name)}</b> ${leaveBadge(p)}<br><span class="muted">${p.leaveInfo.eligible?'Yearly leave eligible since ':'Yearly leave eligible on '}${esc(p.leaveInfo.date)}</span></div>`).join('')}
  ${nc.map(c=>`<div class="card" style="margin:8px 0"><b>New company registered</b><br>${esc(c.name)} · ${esc(c.phone)}</div>`).join('')}
  ${al.length?`<p class="muted">Expiry alerts ${al.length}</p>`+al.map(a=>
    `<div class="card" style="margin:8px 0"><b>${esc(a.label)}</b><br><span class="muted">${esc(a.text)}</span></div>`).join('')
-  :(!nc.length&&!myFines.length?`<p>${t('noNotif')}</p>`:'')}
+  :(!nc.length&&!myFines.length&&!leaves.length?`<p>${t('noNotif')}</p>`:'')}
  <button class="btn2" style="width:100%" onclick="closeSheet()">${t('back')}</button>`);}
 function sheet(html){closeSheet();const d=document.createElement('div');d.className='sheet';d.id='sheet';
  d.innerHTML=`<div>${html}</div>`;d.onclick=e=>{if(e.target===d)closeSheet();};document.body.appendChild(d);}
@@ -362,7 +371,7 @@ function viewDocs(id){const v=S.vehicles.find(x=>x.id===id);
  <p><button class="btn2" style="width:100%" onclick="closeSheet()">${t('back')}</button></p>`);}
 function staffCard(s){return `<div class="card"><div class="row">
  <div class="avatar">${esc(s.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase())}</div>
- <div class="grow"><b>${esc(s.name)}</b> <span class="pill ${s.active?'green':'grey'}">${s.active?'Active':'Inactive'}</span><br>
+ <div class="grow"><b>${esc(s.name)}</b> <span class="pill ${s.active?'green':'grey'}">${s.active?'Active':'Inactive'}</span> ${leaveBadge(s)}<br>
  <span class="muted">${esc(s.role)}${s.vehicleId?' · '+esc((S.vehicles.find(v=>v.id===s.vehicleId)||{}).number||''):''}</span>
  ${['Admin','Manager'].includes(S.me.role)&&s.joiningDate?`<div class="muted">Duty Joining Date: ${esc(s.joiningDate)}</div>`:''}${['Admin','Manager'].includes(S.me.role)&&s.leaveDate?`<div class="muted">Leave Date: ${esc(s.leaveDate)}</div>`:''}${[['Passport',s.passport],['Visa',s.visa],['Licence',s.licence],['Jafza Gate Pass',s.jafza],['Insurance',s.insurance],['Labour Card',s.labourCard],['Custom Card',s.customCard],['Eid',s.eid]].map(([l,d])=>d?
   `<div class="row" style="margin-top:4px"><span class="grow muted">${l}: ${esc(d)}</span>${expiryBadge(d)}</div>`:'').join('')}
@@ -376,8 +385,11 @@ function staffView(){const q=(window._sq||'').toLowerCase();
  const expiring=[];S.staff.forEach(p=>Object.keys(docLabels).forEach(k=>{const d=daysLeft(p[k]);
    if(d!==null&&d<=60)expiring.push({name:p.name,doc:docLabels[k],date:p[k],d});}));
  expiring.sort((a,b)=>a.d-b.d);
+ const leaves=leaveList();
  return `<h2>${t('staff')}</h2>
  <div class="card"><b>Total Staff: ${S.staff.length}</b></div>
+ ${leaves.length?`<div class="card"><b>Leave Eligible</b>${leaves.map(p=>
+   `<div class="row" style="margin-top:6px"><span class="grow">${esc(p.name)} · ${esc(p.leaveInfo.date)}</span>${leaveBadge(p)}</div>`).join('')}</div>`:''}
  ${expiring.length?`<div class="card"><b>Expiring Soon</b>${expiring.map(e=>
    `<div class="row" style="margin-top:6px"><span class="grow">${esc(e.name)} · ${e.doc} · ${esc(e.date)}</span>${expiryBadge(e.date)}</div>`).join('')}</div>`:''}
  <input class="search" placeholder="${t('search')}…" value="${esc(window._sq||'')}"
