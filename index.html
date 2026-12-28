@@ -334,7 +334,8 @@ function expCard(e){return `<div class="card"><div class="row"><div class="grow"
  <b>${esc((EXPTYPES.find(x=>x[0]===e.type)||[])[1]||e.type)} · ${AED(e.amount)}</b><br>
  <span class="muted">${esc(nameOf(e.personId))} · ${esc(e.date)} ${esc(e.note||'')}
  ${e.type==='ticket'&&e.fromPlace?'· '+esc(e.fromPlace)+' → '+esc(e.toPlace||'')+(e.airline?' · '+esc(e.airline):''):''}
- ${e.type==='fine'?'· Innovation Fee '+AED(fineFee(e))+' · Balance '+AED(fineBal(e)):''}
+ ${e.type==='fine'?'· Innovation Fee '+AED(fineFee(e))+' · Balance '+AED(fineBal(e)):''}</span>
+ ${['ticket','visa'].includes(e.type)?`<br><span class="pill ${e.payBy==='salary'?'amber':'green'}">${e.payBy==='salary'?'Salary Deduction':'Company Paid'}</span>`:''}<span class="muted">
  ${e.km?'· '+e.km+' km':''}${e.litres?' · '+e.litres+' L':''}</span>
  ${e.photo?`<br><img class="doc" src="${e.photo}">`:''}</div>
  <div>${expCanEdit(e)?`<button class="small ghost" onclick="expForm('${e.id}')">${t('edit')}</button>
@@ -404,8 +405,9 @@ function detailView(k){
  const ex=S.expenses.filter(x=>inMonth(x.date));
  if(k==='salary'){body=S.staff.map(s=>{const fine=sum(S.expenses.filter(e=>e.type==='fine'&&e.personId===s.id&&(e.date||'').slice(0,7)<=month),e=>fineBal(e));
    const adv=sum(ex.filter(e=>e.type==='advance'&&e.personId===s.id),e=>e.amount);
+   const tv=sum(ex.filter(e=>['ticket','visa'].includes(e.type)&&e.payBy==='salary'&&e.personId===s.id),e=>e.amount);
    return `<div class="card"><b>${esc(s.name)}</b> <span class="muted">${esc(s.role)}</span><br>
-   Total Salary ${AED(s.salary)}<br>This Month Fine Deduction ${AED(fine)}<br>Advance ${AED(adv)}<br>Salary <b>${AED(s.salary-fine-adv)}</b>
+   Total Salary ${AED(s.salary)}<br>This Month Fine Deduction ${AED(fine)}<br>Advance ${AED(adv)}${tv?`<br>Ticket/Visa Deduction ${AED(tv)}`:''}<br>Salary <b>${AED(s.salary-fine-adv-tv)}</b>
    ${S.me.role==='Admin'?`<div style="margin-top:8px"><button class="small ghost" onclick="staffForm('${s.id}')">${t('edit')}</button>
    <button class="small danger" onclick="del('staff','${s.id}')">${t('del')}</button></div>`:''}</div>`;}).join('')+
    (S.me.role==='Admin'?`<div style="margin:12px"><button class="btn" onclick="staffForm()">+ Add Staff</button></div>`:'');}
@@ -502,6 +504,9 @@ function expForm(id,type){const x=S.expenses.find(v=>v.id===id)||{type:type||'fu
  <div id="w_ticket"><label>From</label><input id="f_fromplace" value="${esc(x.fromPlace||'')}">
  <label>To</label><input id="f_toplace" value="${esc(x.toPlace||'')}">
  <label>Airline</label><input id="f_airline" value="${esc(x.airline||'')}"></div>
+ <div id="w_payby"><label>Paid By</label><select id="f_payby">
+ <option value="company" ${x.payBy!=='salary'?'selected':''}>Company Paid</option>
+ <option value="salary" ${x.payBy==='salary'?'selected':''}>Salary Deduction</option></select></div>
  <label>Amount (AED)</label><input id="f_amt" type="number" value="${x.amount??''}">
  <label>Date</label><input id="f_date" type="date" value="${esc(x.date||today())}">
  <div id="w_fine"><label>Paid amount</label><input id="f_paidamt" type="number" value="${x.paidAmount||0}">
@@ -515,7 +520,8 @@ function expFields(){const ty=$('#f_type').value;
  $('#w_vehicle').style.display=['fuel','maintenance','fine','salik','parking'].includes(ty)?'':'none';
  $('#w_fine').style.display=ty==='fine'?'':'none';
  $('#w_fuel').style.display=ty==='fuel'?'':'none';
- $('#w_ticket').style.display=ty==='ticket'?'':'none';}
+ $('#w_ticket').style.display=ty==='ticket'?'':'none';
+ $('#w_payby').style.display=['ticket','visa'].includes(ty)?'':'none';}
 async function saveExp(id){if($('#f_amt').value===''||Number($('#f_amt').value)<0||($('#f_type').value==='fine'&&Number($('#f_innov').value)<0)||!$('#f_date').value){$('#e').textContent='Amount and Date required';return;}
  const ty=$('#f_type').value;
  const item={id:id||undefined,type:ty,
@@ -526,6 +532,7 @@ async function saveExp(id){if($('#f_amt').value===''||Number($('#f_amt').value)<
  km:ty==='fuel'?$('#f_km').value:0,litres:ty==='fuel'?$('#f_litres').value:0,
  fromPlace:ty==='ticket'?$('#f_fromplace').value:'',toPlace:ty==='ticket'?$('#f_toplace').value:'',
  airline:ty==='ticket'?$('#f_airline').value:'',
+ payBy:['ticket','visa'].includes(ty)?$('#f_payby').value:'company',
  note:$('#f_note').value,photo:_photo};
  if(S.me.role!=='Driver')item.personId=$('#f_person').value;
  try{await api('save',{kind:'expenses',item});closeSheet();await refresh();toast('Saved');}
