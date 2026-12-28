@@ -397,7 +397,7 @@ function detailView(k){
    (people.length?people.map(pid=>{const rows=list.filter(e=>(e.personId||'')===pid).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
      const bal=sum(rows,e=>fineBal(e));
      return `<div class="card"><b>${esc(nameOf(pid)||'—')}</b> · Balance <b>${AED(bal)}</b>`+
-     rows.map(e=>`<div style="margin-top:8px">${esc(e.date)} · ${esc(e.vehicleNumber||(S.vehicles.find(v=>v.id===e.vehicleId)||S.vehicles.find(v=>v.id===(S.staff.find(x=>x.id===e.personId)||{}).vehicleId)||{}).number||'No vehicle')} · Fine ${AED(e.amount)} · Innovation Fee ${AED(fineFee(e))}${e.note?' · '+esc(e.note):''} · Balance ${AED(fineBal(e))}`+
+     rows.map((e,i)=>`<div style="margin-top:8px"><b>${i+1}.</b> ${esc(e.date)} · ${esc(e.vehicleNumber||(S.vehicles.find(v=>v.id===e.vehicleId)||S.vehicles.find(v=>v.id===(S.staff.find(x=>x.id===e.personId)||{}).vehicleId)||{}).number||'No vehicle')} · Fine ${AED(e.amount)} · Innovation Fee ${AED(fineFee(e))}${e.note?' · '+esc(e.note):''} · Balance ${AED(fineBal(e))}`+
      (canEdit('fine')?` <button class="small ghost" onclick="expForm('${e.id}')">Edit</button> <button class="small danger" onclick="del('expenses','${e.id}')">Delete</button>`:'')+`</div>`).join('')+`</div>`;}).join('')
     :'<div class="card">No fine</div>');}
  else {const map={fuel:['fuel'],expense:['fuel','maintenance','room','salik','parking','other'],
