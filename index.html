@@ -146,9 +146,14 @@ function expiryBadge(date){const d=daysLeft(date);if(d===null)return '<span clas
  if(d<0)return `<span class="pill red">Expired ${-d} days ago</span>`;
  if(d<=60)return `<span class="pill amber">${d} days left</span>`;
  return `<span class="pill green">Active · ${d} days left</span>`;}
+function expLine(label,date){const d=daysLeft(date);
+ if(d===null)return label+': Date not set';
+ return label+': '+date+', '+(d<0?'expired '+(-d)+' days ago':d+' days left');}
 function alerts(){if(!S)return[];const out=[];
- S.vehicles.forEach(v=>['mulkiya','insurance','service'].forEach(k=>{const d=daysLeft(v[k]);
-   if(d!==null&&d<=60)out.push({label:v.number+' · '+v.type,text:k[0].toUpperCase()+k.slice(1)+', '+v[k]+', '+(d<0?'expired '+(-d)+' days ago':d+' days left'),d});}));
+ S.vehicles.forEach(v=>{const ds=['mulkiya','insurance','service'].map(k=>daysLeft(v[k])).filter(d=>d!==null&&d<=60);
+   if(ds.length){const lines=[expLine('Mulkiya',v.mulkiya),expLine('Insurance',v.insurance)];
+     if(daysLeft(v.service)!==null&&daysLeft(v.service)<=60)lines.push(expLine('Service',v.service));
+     out.push({label:v.number+' · '+v.type,text:lines.join('\n'),lines,d:Math.min(...ds)});}});
  S.staff.forEach(s=>['passport','visa','licence','jafza','insurance','labourCard','customCard','eid'].forEach(k=>{const d=daysLeft(s[k]);
    if(d!==null&&d<=60)out.push({label:s.name,text:k[0].toUpperCase()+k.slice(1)+', '+s[k]+', '+(d<0?'expired '+(-d)+' days ago':d+' days left'),d});}));
  return out.sort((a,b)=>a.d-b.d);}
@@ -302,7 +307,7 @@ function notifSheet(){const al=alerts();const nc=S.newCompanies||[];
  ${leaves.map(p=>`<div class="card" style="margin:8px 0"><b>${esc(p.name)}</b> ${leaveBadge(p)}<br><span class="muted">${p.leaveInfo.eligible?'Yearly leave eligible since ':'Yearly leave eligible on '}${esc(p.leaveInfo.date)}</span></div>`).join('')}
  ${nc.map(c=>`<div class="card" style="margin:8px 0"><b>New company registered</b><br>${esc(c.name)} · ${esc(c.phone)}</div>`).join('')}
  ${al.length?`<p class="muted">Expiry alerts ${al.length}</p>`+al.map(a=>
-   `<div class="card" style="margin:8px 0"><b>${esc(a.label)}</b><br><span class="muted">${esc(a.text)}</span></div>`).join('')
+   `<div class="card" style="margin:8px 0"><b>${esc(a.label)}</b><br><span class="muted">${(a.lines||[a.text]).map(l=>esc(l)).join('<br>')}</span></div>`).join('')
   :(!nc.length&&!myFines.length&&!leaves.length?`<p>${t('noNotif')}</p>`:'')}
  <button class="btn2" style="width:100%" onclick="closeSheet()">${t('back')}</button>`);}
 function sheet(html){closeSheet();const d=document.createElement('div');d.className='sheet';d.id='sheet';
