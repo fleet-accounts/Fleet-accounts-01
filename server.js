@@ -139,7 +139,7 @@ function stateFor(db, ctx){
     staff = staff.filter(s=>s.id===me.id);
     trips = trips.filter(t=>t.driverId===me.id).map(stripTripForDriver);
     expenses = expenses.filter(e=>e.personId===me.id);
-    vehicles = vehicles.filter(v=>v.driverId===me.id || v.id===me.vehicleId);
+    vehicles = vehicles.filter(v=>v.driverId===me.id || v.id===me.vehicleId || expenses.some(e=>e.vehicleId===v.id));
     leaves = leaves.filter(l=>l.personId===me.id);
   }
   const out = { me:pubStaff(me), company:{id:cid,name:ctx.company.name,code:ctx.company.code,
