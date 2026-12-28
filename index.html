@@ -275,7 +275,7 @@ function detailView(k){
  if(k==='salary'){body=S.staff.map(s=>{const fine=sum(S.expenses.filter(e=>e.type==='fine'&&e.personId===s.id&&(e.date||'').slice(0,7)<=month),e=>Math.max(0,e.amount-(e.paidAmount||0)));
    const adv=sum(ex.filter(e=>e.type==='advance'&&e.personId===s.id),e=>e.amount);
    return `<div class="card"><b>${esc(s.name)}</b> <span class="muted">${esc(s.role)}</span><br>
-   Salary ${AED(s.salary)} − Fine ${AED(fine)} − Advance ${AED(adv)} = <b>${AED(s.salary-fine-adv)}</b>
+   Total Salary ${AED(s.salary)}<br>This Month Fine Deduction ${AED(fine)}<br>Advance ${AED(adv)}<br>Salary <b>${AED(s.salary-fine-adv)}</b>
    ${S.me.role==='Admin'?`<div style="margin-top:8px"><button class="small ghost" onclick="staffForm('${s.id}')">${t('edit')}</button>
    <button class="small danger" onclick="del('staff','${s.id}')">${t('del')}</button></div>`:''}</div>`;}).join('')+
    (S.me.role==='Admin'?`<div style="margin:12px"><button class="btn" onclick="staffForm()">+ Add Staff</button></div>`:'');}
