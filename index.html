@@ -400,25 +400,17 @@ function vehicleStatus(v){const ds=['mulkiya','insurance','service'].map(k=>days
  if(ds.some(d=>d<0))return 'expired'; if(ds.some(d=>d<=60))return 'soon'; return 'valid';}
 function vehiclesView(){const q=(window._vq||'').toLowerCase();
  const all=S.vehicles;
- const todayStr=dubaiToday();
- const tripToday=v=>{const drvIds=new Set([v.driverId,...S.staff.filter(p=>p.vehicleId===v.id).map(p=>p.id)].filter(Boolean));
-  return S.trips.some(x=>x.date===todayStr&&drvIds.has(x.driverId));};
- const emptyCount=all.filter(v=>!tripToday(v)).length;
- const onlyEmpty=window._vempty;
  const soonest=v=>{const ds=['mulkiya','insurance','service'].map(k=>daysLeft(v[k])).filter(d=>d!==null);return ds.length?Math.min(...ds):99999;};
- const list=all.filter(v=>(!onlyEmpty||!tripToday(v))&&(v.number+' '+nameOf(v.driverId)).toLowerCase().includes(q)).sort((a,b)=>soonest(a)-soonest(b));
+ const list=all.filter(v=>(v.number+' '+nameOf(v.driverId)).toLowerCase().includes(q)).sort((a,b)=>soonest(a)-soonest(b));
  const c=s=>all.filter(v=>vehicleStatus(v)===s).length;
  return `<h2>${t('vehicles')}</h2>
  <div class="card"><b>Total Vehicles: ${all.length}</b><br>
  <span class="pill red">Expired: ${c('expired')}</span> <span class="pill amber">Expiring Soon: ${c('soon')}</span>
- <span class="pill green">Valid: ${c('valid')}</span> <span class="pill amber">Empty Today: ${emptyCount}</span></div>
- <div class="row" style="margin:12px;gap:8px">
- <button class="btn2 grow" onclick="window._vempty=false;render()">All Vehicles</button>
- <button class="btn2 grow" onclick="window._vempty=true;render()">Empty Today (${emptyCount})</button></div>
+ <span class="pill green">Valid: ${c('valid')}</span></div>
  <input class="search" placeholder="${t('search')} vehicle no. or driver…" value="${esc(window._vq||'')}"
    oninput="window._vq=this.value;render();const i=document.querySelector('.search');i.focus();i.setSelectionRange(i.value.length,i.value.length)">
  ${canEdit('vehicles')?`<div style="margin:12px"><button class="btn" onclick="vehicleForm()">+ Add Vehicle</button></div>`:''}
- ${list.map(v=>`<div class="card"><b style="font-size:20px">${esc(v.number)}</b> <span class="pill ${tripToday(v)?'green':'amber'}">${tripToday(v)?'Trip Today':'Empty Today'}</span><br>
+ ${list.map(v=>`<div class="card"><b style="font-size:20px">${esc(v.number)}</b><br>
   <span class="muted">${esc(v.type)}${v.driverId?' · '+esc(nameOf(v.driverId)):''}</span>
   ${[['Mulkiya',v.mulkiya],['Insurance',v.insurance],['Service / Oil change',v.service]].map(([l,d])=>
    `<div class="row" style="margin-top:6px"><span class="grow">${l}: ${esc(d||'—')}</span>${expiryBadge(d)}</div>`).join('')}
@@ -426,7 +418,7 @@ function vehiclesView(){const q=(window._vq||'').toLowerCase();
    <button class="btn2 grow" onclick="viewDocs('${v.id}')">View Docs</button>
    ${canEdit('vehicles')?`<button class="btn2 grow" onclick="vehicleForm('${v.id}')">${t('edit')}</button>
    <button class="small danger" onclick="del('vehicles','${v.id}')">${t('del')}</button>`:''}</div></div>`).join('')
-  ||`<div class="card">${onlyEmpty?'No empty vehicles today.':'No vehicles.'}</div>`}`;}
+  ||`<div class="card">No vehicles.</div>`}`;}
 function viewDocs(id){const v=S.vehicles.find(x=>x.id===id);
  const show=(label,doc)=>`<h3>${label}</h3>${!doc?'<p class="muted">No document</p>':
   doc.startsWith('data:application/pdf')?`<a class="btn2" style="display:block;text-align:center" href="${doc}" download="${label}.pdf">Open PDF</a>`
