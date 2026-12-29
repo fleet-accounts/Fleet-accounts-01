@@ -492,6 +492,18 @@ function waSalarySlip(pid){const p=S.staff.find(x=>x.id===pid);if(!p)return;
  const text=[S.company.name,'Salary Slip',p.name,monthName,'',...lines.map(([l,a])=>l+': '+AED(a))].join('\n');
  const phone=String(p.phone||'').replace(/[^0-9]/g,'');
  window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(text),'_blank');}
+function waFines(pid){const list=S.expenses.filter(e=>e.type==='fine'&&(e.date||'').slice(0,7)<=month&&(inMonth(e.date)||fineBal(e)>0)&&(!pid||(e.personId||'')===pid));
+ const people=[...new Set(list.map(e=>e.personId||''))];
+ const monthName=new Date(month+'-02').toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+ const lines=[S.company.name,'Fine List',monthName,''];
+ people.forEach((id,pi)=>{const rows=list.filter(e=>(e.personId||'')===id).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+  if(pi)lines.push('');
+  lines.push(nameOf(id)||'—');
+  rows.forEach((e,i)=>{const veh=e.vehicleNumber||(S.vehicles.find(v=>v.id===e.vehicleId)||S.vehicles.find(v=>v.id===(S.staff.find(x=>x.id===e.personId)||{}).vehicleId)||{}).number||'No vehicle';
+   lines.push((i+1)+'. '+e.date+' · '+veh+' · Fine '+AED(e.amount)+' · Innovation Fee '+AED(fineFee(e)));});
+  lines.push('Total: '+AED(sum(rows,e=>fineBal(e))));});
+ if(!pid)lines.push('','Grand Total: '+AED(sum(list,e=>fineBal(e))));
+ window.open('https://wa.me/?text='+encodeURIComponent(lines.join('\n')),'_blank');}
 const waSlipBtn=pid=>`<div style="margin-top:10px"><button class="btn" style="background:linear-gradient(145deg,#25d366,#128c7e)" onclick="waSalarySlip('${pid}')">WhatsApp Salary Slip</button></div>`;
 function detailView(k){
  const label=t((DASHDEF.find(d=>d[0]===k)||[])[1]||k);
@@ -553,9 +565,9 @@ function detailView(k){
     :'<div class="card">No pending approvals</div>');}
  else if(k==='fine'){const list=S.expenses.filter(e=>e.type==='fine'&&(e.date||'').slice(0,7)<=month&&(inMonth(e.date)||fineBal(e)>0));
    const people=[...new Set(list.map(e=>e.personId||''))];
-   body=(canEdit('fine')?`<div style="margin:12px"><button class="btn" onclick="expForm(null,'fine')">+ Add</button></div>`:'')+
+   body=`<div style="margin:12px"><button class="btn" style="background:linear-gradient(145deg,#25d366,#128c7e)" onclick="waFines()">Share Fines on WhatsApp</button></div>`+(canEdit('fine')?`<div style="margin:12px"><button class="btn" onclick="expForm(null,'fine')">+ Add</button></div>`:'')+
    (people.length?people.map(pid=>{const rows=list.filter(e=>(e.personId||'')===pid).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
-     return `<div class="card"><div class="fine-person"><span class="nm">${esc(nameOf(pid)||'—')}</span><span class="tot">Total <span>${AED(sum(rows,e=>fineBal(e)))}</span></span></div>`+
+     return `<div class="card"><div class="fine-person"><span class="nm">${esc(nameOf(pid)||'—')}</span><span class="tot">Total <span>${AED(sum(rows,e=>fineBal(e)))}</span></span><button class="small" style="background:linear-gradient(145deg,#25d366,#128c7e);color:#fff;border:0" onclick="waFines('${pid}')">WhatsApp</button></div>`+
      rows.map((e,i)=>{const veh=e.vehicleNumber||(S.vehicles.find(v=>v.id===e.vehicleId)||S.vehicles.find(v=>v.id===(S.staff.find(x=>x.id===e.personId)||{}).vehicleId)||{}).number||'No vehicle';
        return `<div class="fine-row"><div class="fine-num">${i+1}</div><div class="fine-main">
         <div class="fine-top"><div><div class="fine-veh">🚛 ${esc(veh)}</div><div class="fine-date">📅 ${esc(e.date)}</div></div></div>
