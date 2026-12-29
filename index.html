@@ -428,6 +428,25 @@ function staffView(){const q=(window._sq||'').toLowerCase();
 /* ---------- dashboard detail ---------- */
 const salRow=(lb,am,cls='')=>`<div class="sal-row ${cls}"><span class="lb">${lb}</span><span class="am">${AED(am)}</span></div>`;
 const salTotal=am=>`<div class="sal-total"><span>Total ${AED(am)}</span></div>`;
+
+function waSalarySlip(pid){const p=S.staff.find(x=>x.id===pid);if(!p)return;
+ const ex=S.expenses.filter(x=>inMonth(x.date));
+ const fine=sum(S.expenses.filter(e=>e.type==='fine'&&e.personId===p.id&&(e.date||'').slice(0,7)<=month),e=>fineBal(e));
+ const fineDed=fineDeduct(p,fine);
+ const lines=[['Total Salary',p.salary],
+  ['Trip Earn',sum(S.trips.filter(x=>x.driverId===p.id&&inMonth(x.date)&&x.rate!=null),x=>x.rate)],
+  ['Labour Earn',sum(ex.filter(e=>['labour','night'].includes(e.type)&&e.personId===p.id),e=>e.amount)],
+  ['Fine',fineDed],
+  ['Advance',sum(ex.filter(e=>e.type==='advance'&&e.personId===p.id),e=>e.amount)],
+  ['Room Rent',sum(ex.filter(e=>e.type==='room'&&e.personId===p.id),e=>e.amount)],
+  ['Ticket Cost',sum(ex.filter(e=>e.type==='ticket'&&e.payBy==='salary'&&e.personId===p.id),e=>e.amount)],
+  ['Visa Cost',sum(ex.filter(e=>e.type==='visa'&&e.payBy==='salary'&&e.personId===p.id),e=>e.amount)],
+  ['Fine Balance',Math.max(0,fine-fineDed)]].filter(([l,a],i)=>i===0||a>0);
+ const monthName=new Date(month+'-02').toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+ const text=[S.company.name,'Salary Slip',p.name,monthName,'',...lines.map(([l,a])=>l+': '+AED(a))].join('\n');
+ const phone=String(p.phone||'').replace(/[^0-9]/g,'');
+ window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(text),'_blank');}
+const waSlipBtn=pid=>`<div style="margin-top:10px"><button class="btn" style="background:linear-gradient(145deg,#25d366,#128c7e)" onclick="waSalarySlip('${pid}')">WhatsApp Salary Slip</button></div>`;
 function detailView(k){
  const label=t((DASHDEF.find(d=>d[0]===k)||[])[1]||k);
  let body='';
@@ -439,7 +458,7 @@ function detailView(k){
    const lab=sum(ex.filter(e=>['labour','night'].includes(e.type)&&e.personId===s.id),e=>e.amount);
    const room=sum(ex.filter(e=>e.type==='room'&&e.personId===s.id),e=>e.amount);
    return `<div class="card sal"><div class="sal-head">${esc(s.name)} <span class="muted">${esc(s.role)}</span></div>
-   ${salRow('Total Salary',s.salary)}${trip?salRow('Trip Earn',trip,'plus'):''}${lab?salRow('Labour Earn',lab,'plus'):''}${fineDed?salRow('Fine',fineDed,'minus'):''}${fine-fineDed>0?salRow('Fine Balance',fine-fineDed):''}${adv?salRow('Advance',adv,'minus'):''}${room?salRow('Room Rent',room,'minus'):''}${tvT?salRow('Ticket Cost',tvT,'minus'):''}${tvV?salRow('Visa Cost',tvV,'minus'):''}
+   ${salRow('Total Salary',s.salary)}${trip?salRow('Trip Earn',trip,'plus'):''}${lab?salRow('Labour Earn',lab,'plus'):''}${fineDed?salRow('Fine',fineDed,'minus'):''}${fine-fineDed>0?salRow('Fine Balance',fine-fineDed):''}${adv?salRow('Advance',adv,'minus'):''}${room?salRow('Room Rent',room,'minus'):''}${tvT?salRow('Ticket Cost',tvT,'minus'):''}${tvV?salRow('Visa Cost',tvV,'minus'):''}${waSlipBtn(s.id)}
    ${S.me.role==='Admin'?`<div style="margin-top:8px"><button class="small ghost" onclick="staffForm('${s.id}')">${t('edit')}</button>
    <button class="small danger" onclick="del('staff','${s.id}')">${t('del')}</button></div>`:''}</div>`;}).join('')+
    (S.me.role==='Admin'?`<div style="margin:12px"><button class="btn" onclick="staffForm()">+ Add Staff</button></div>`:'');}
@@ -466,7 +485,7 @@ function detailView(k){
      const fuelClaim=sum(ex.filter(e=>e.type==='fuel'&&e.personId===person.id),e=>e.amount);
      const row=e=>`<div style="margin-top:6px">${esc(e.date)} · ${AED(e.amount)}${e.payBy?` · ${e.payBy==='salary'?'Salary Deduction':'Company Paid'}`:''}${e.note?' · '+esc(e.note):''}</div>`;
      body=`<div class="card"><b style="font-size:20px">${esc(person.name)}</b> <span class="muted">${esc(person.role)}</span></div>`
-     +(canSee('salary')?`<div class="card sal"><div class="sal-head">Salary</div>${salRow('Total Salary',person.salary)}${trip?salRow('Trip Earn',trip,'plus'):''}${lab?salRow('Labour Earn',lab,'plus'):''}${fineDed?salRow('Fine',fineDed,'minus'):''}${fine-fineDed>0?salRow('Fine Balance',fine-fineDed):''}${adv?salRow('Advance',adv,'minus'):''}${room?salRow('Room Rent',room,'minus'):''}${tvT?salRow('Ticket Cost',tvT,'minus'):''}${tvV?salRow('Visa Cost',tvV,'minus'):''}${fuelClaim?salRow('Fuel Claim',fuelClaim):''}</div>`:'')
+     +(canSee('salary')?`<div class="card sal"><div class="sal-head">Salary</div>${salRow('Total Salary',person.salary)}${trip?salRow('Trip Earn',trip,'plus'):''}${lab?salRow('Labour Earn',lab,'plus'):''}${fineDed?salRow('Fine',fineDed,'minus'):''}${fine-fineDed>0?salRow('Fine Balance',fine-fineDed):''}${adv?salRow('Advance',adv,'minus'):''}${room?salRow('Room Rent',room,'minus'):''}${tvT?salRow('Ticket Cost',tvT,'minus'):''}${tvV?salRow('Visa Cost',tvV,'minus'):''}${fuelClaim?salRow('Fuel Claim',fuelClaim):''}${waSlipBtn(person.id)}</div>`:'')
      +(canSee('fine')?`<div class="card"><b>Fine</b> · Total <b>${AED(fine)}</b>${fineRows.length?fineRows.map((e,i)=>`<div style="margin-top:6px">${i+1}. ${esc(e.date)} · Fine ${AED(e.amount)} · Innovation Fee ${AED(fineFee(e))} · Balance ${AED(fineBal(e))}</div>`).join(''):'<div class="muted">No fine</div>'}</div>`:'')
      +(canSee('ticket')?`<div class="card"><b>Ticket Cost</b> · Total <b>${AED(sum(ticketRows,e=>e.amount))}</b>${ticketRows.length?ticketRows.map(row).join(''):'<div class="muted">No ticket cost</div>'}</div>`:'')
      +(canSee('visa')?`<div class="card"><b>Visa Cost</b> · Total <b>${AED(sum(visaRows,e=>e.amount))}</b>${visaRows.length?visaRows.map(row).join(''):'<div class="muted">No visa cost</div>'}</div>`:'')
