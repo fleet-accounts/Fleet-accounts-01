@@ -187,9 +187,9 @@ function alerts(){if(!S)return[];const out=[];
  S.vehicles.forEach(v=>{const ds=['mulkiya','insurance','service'].map(k=>daysLeft(v[k])).filter(d=>d!==null&&d<=60);
    if(ds.length){const lines=[expLine('Mulkiya',v.mulkiya),expLine('Insurance',v.insurance)];
      if(daysLeft(v.service)!==null&&daysLeft(v.service)<=60)lines.push(expLine('Service',v.service));
-     out.push({label:v.number+' · '+v.type,text:lines.join('\n'),lines,d:Math.min(...ds)});}});
+     out.push({kind:'vehicle',label:v.number+' · '+v.type,text:lines.join('\n'),lines,d:Math.min(...ds)});}});
  S.staff.forEach(s=>['passport','visa','licence','jafza','insurance','labourCard','customCard','eid'].forEach(k=>{const d=daysLeft(s[k]);
-   if(d!==null&&d<=60)out.push({label:s.name,text:k[0].toUpperCase()+k.slice(1)+', '+s[k]+', '+(d<0?'expired '+(-d)+' days ago':d+' days left'),d});}));
+   if(d!==null&&d<=60)out.push({kind:'staff',label:s.name,text:k[0].toUpperCase()+k.slice(1)+', '+s[k]+', '+(d<0?'expired '+(-d)+' days ago':d+' days left'),d});}));
  return out.sort((a,b)=>a.d-b.d);}
 const canLeave=()=>!!S&&['Admin','Owner'].includes(S.me.role);
 function leaveList(){if(!canLeave())return[];
@@ -323,7 +323,7 @@ function render(){
   ${!S.persistent?'<div class="banner">Warning: database not connected (DATABASE_URL missing). Data may be lost.</div>':''}
   ${body}</main>
   <nav>${[['home','🏠'],['trips','🚚'],['expense','🧾'],['vehicles','🚛'],['staff','👥'],['profile','👤']]
-   .map(([v,ic])=>`<button class="${view===v&&!detail?'on':''}" onclick="go('${v}')"><span class="ic">${ic}</span>${t(v==='vehicles'?'vehicles':v)}${v==='staff'&&al.length?`<span class="badge">${al.length}</span>`:''}</button>`).join('')}</nav><button class="ai-fab" title="AI Assistant" onclick="aiToggle()">💬</button>${aiOpen?aiPanel():''}`;
+   .map(([v,ic])=>`<button class="${view===v&&!detail?'on':''}" onclick="go('${v}')"><span class="ic">${ic}</span>${t(v==='vehicles'?'vehicles':v)}${(()=>{const n=al.filter(a=>a.kind===(v==='staff'?'staff':v==='vehicles'?'vehicle':'')).length;return n?`<span class="badge">${n}</span>`:''})()}</button>`).join('')}</nav><button class="ai-fab" title="AI Assistant" onclick="aiToggle()">💬</button>${aiOpen?aiPanel():''}`;
 }
 function go(v){view=v;detail=null;profileSection=null;accessPerson=null;staffPerson=null;render();window.scrollTo(0,0);}
 function homeView(newCount){
