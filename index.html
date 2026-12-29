@@ -141,6 +141,24 @@ img.doc{max-width:100%;border-radius:12px}
  .auth-tag{margin-left:0}.auth-feats{justify-content:flex-start}
  .auth-scene{margin-left:-8px}
 }
+
+/* ---------- AI Assistant chatbox ---------- */
+.ai-fab{position:fixed;right:16px;bottom:92px;z-index:30;width:58px;height:58px;border-radius:50%;
+ background:linear-gradient(145deg,#059669,#0284c7);color:#fff;font-size:26px;box-shadow:0 12px 28px rgba(2,132,199,.45)}
+.ai-panel{position:fixed;right:12px;bottom:162px;z-index:31;width:min(380px,calc(100vw - 24px));height:min(540px,calc(100vh - 190px));
+ background:#fff;border-radius:22px;box-shadow:0 24px 60px rgba(15,23,42,.35);display:flex;flex-direction:column;overflow:hidden}
+.ai-head{background:linear-gradient(120deg,#0f172a,#065f46);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px}
+.ai-head b{font-size:16px}.ai-head span{display:block;font-size:12px;color:#a7f3d0}
+.ai-close{margin-left:auto;background:rgba(255,255,255,.16);color:#fff;width:34px;height:34px;border-radius:50%;font-size:16px}
+.ai-msgs{flex:1;overflow:auto;padding:14px;background:#f1f5f9}
+.ai-msg{max-width:86%;padding:10px 13px;border-radius:16px;margin:0 0 10px;font-size:14.5px;line-height:1.5;white-space:pre-line;word-break:break-word}
+.ai-msg.bot{background:#fff;border-bottom-left-radius:4px;box-shadow:0 1px 5px rgba(15,23,42,.07)}
+.ai-msg.me{background:linear-gradient(145deg,#059669,#0d9488);color:#fff;margin-left:auto;border-bottom-right-radius:4px}
+.ai-chips{display:flex;flex-wrap:wrap;gap:7px;padding:10px 12px 2px;background:#f1f5f9}
+.ai-chip{background:#fff;border:1px solid #a7f3d0;color:#065f46;padding:7px 11px;border-radius:99px;font-size:12.5px;font-weight:700}
+.ai-form{display:flex;gap:8px;padding:12px;background:#fff;border-top:1px solid #e2e8f0}
+.ai-form input{margin:0;flex:1}.ai-send{background:linear-gradient(145deg,#059669,#0284c7);color:#fff;padding:0 18px;border-radius:12px;font-weight:800}
+@media(min-width:900px){.ai-fab{right:28px;bottom:96px}.ai-panel{right:28px}}
 </style></head><body><div id="app"></div>
 <script>
 const $=s=>document.querySelector(s);
@@ -305,7 +323,7 @@ function render(){
   ${!S.persistent?'<div class="banner">Warning: database not connected (DATABASE_URL missing). Data may be lost.</div>':''}
   ${body}</main>
   <nav>${[['home','🏠'],['trips','🚚'],['expense','🧾'],['vehicles','🚛'],['staff','👥'],['profile','👤']]
-   .map(([v,ic])=>`<button class="${view===v&&!detail?'on':''}" onclick="go('${v}')"><span class="ic">${ic}</span>${t(v==='vehicles'?'vehicles':v)}${v==='staff'&&al.length?`<span class="badge">${al.length}</span>`:''}</button>`).join('')}</nav>`;
+   .map(([v,ic])=>`<button class="${view===v&&!detail?'on':''}" onclick="go('${v}')"><span class="ic">${ic}</span>${t(v==='vehicles'?'vehicles':v)}${v==='staff'&&al.length?`<span class="badge">${al.length}</span>`:''}</button>`).join('')}</nav><button class="ai-fab" title="AI Assistant" onclick="aiToggle()">💬</button>${aiOpen?aiPanel():''}`;
 }
 function go(v){view=v;detail=null;profileSection=null;accessPerson=null;staffPerson=null;render();window.scrollTo(0,0);}
 function homeView(newCount){
@@ -794,6 +812,78 @@ function accessView(){
 }
 async function setAccess(staffId,field,value,key,sub){try{
  await api('access',{staffId,field,value,key,sub});await refresh();}catch(e){toast(e.message);}}
+/* ---------- AI Assistant (local, answers from loaded data) ---------- */
+let aiOpen=false, aiMsgs=null;
+function aiToggle(){aiOpen=!aiOpen;render();if(aiOpen)setTimeout(()=>{const i=$('#aiInput');if(i)i.focus();const m=$('#aiMsgs');if(m)m.scrollTop=m.scrollHeight;},30);}
+function aiChips(){const d=S.me.role==='Driver';
+ const c=d?['My salary','My fine','Expiry soon','My trip earn']:['Total salary','Fine total','Who has fine?','Expiry soon','Trip earn this month','Staff count'];
+ if(canLeave())c.push('Leave eligible');
+ return c;}
+function aiPanel(){
+ if(!aiMsgs)aiMsgs=[{who:'bot',text:'Hello '+S.me.name+'! I am your FleetAccount AI Assistant. Ask me about salary, fine, expiry, trips or expense.'}];
+ return `<div class="ai-panel"><div class="ai-head"><div>🤖</div><div><b>AI Assistant</b><span>FleetAccount Assistant</span></div>
+  <button class="ai-close" onclick="aiToggle()">✕</button></div>
+  <div class="ai-msgs" id="aiMsgs">${aiMsgs.map(m=>`<div class="ai-msg ${m.who}">${esc(m.text)}</div>`).join('')}</div>
+  <div class="ai-chips">${aiChips().map(c=>`<button class="ai-chip" onclick="aiAsk('${c.replace(/'/g,"\\'")}')">${esc(c)}</button>`).join('')}</div>
+  <form class="ai-form" onsubmit="event.preventDefault();aiAsk($('#aiInput').value)"><input id="aiInput" placeholder="Ask something…" autocomplete="off"><button class="ai-send">Send</button></form></div>`;
+}
+function aiAsk(q){q=String(q||'').trim();if(!q)return;
+ if(!aiMsgs)aiMsgs=[];
+ aiMsgs.push({who:'me',text:q});aiMsgs.push({who:'bot',text:aiAnswer(q)});render();
+ setTimeout(()=>{const m=$('#aiMsgs');if(m)m.scrollTop=m.scrollHeight;const i=$('#aiInput');if(i)i.focus();},30);}
+function aiPerson(q){const t=q.toLowerCase();let best=null;
+ S.staff.forEach(p=>{const n=(p.name||'').toLowerCase();
+  if(n&&t.includes(n)&&(!best||n.length>best.name.length))best=p;
+  else{n.split(/\s+/).forEach(w=>{if(w.length>=3&&new RegExp('\\b'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(t)&&(!best||w.length>3))best=p;});}});
+ return best;}
+function aiFineOf(p){return sum(S.expenses.filter(e=>e.type==='fine'&&e.personId===p.id),e=>fineBal(e));}
+function aiAnswer(raw){const q=raw.toLowerCase(), driver=S.me.role==='Driver';
+ const monthName=new Date(month+'-02').toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+ const person=aiPerson(q);
+ if(/leave/.test(q)){if(!canLeave())return 'Leave eligible details are only for Admin and Owner.';
+  const l=leaveList();return l.length?'Leave eligible / soon:\n'+l.map(p=>'• '+p.name+' — '+(p.leaveInfo.eligible?'Leave Eligible':'Leave in '+p.leaveInfo.days+' days')+' ('+p.leaveInfo.date+')').join('\n'):'Nobody is leave eligible soon.';}
+ if(/expir|mulkiya|insurance/.test(q)){
+  if(/vehicle|mulkiya|insurance/.test(q)&&S.vehicles.length){
+   const rows=S.vehicles.map(v=>({v,d:Math.min(...['mulkiya','insurance'].map(k=>daysLeft(v[k])).filter(d=>d!==null).concat([99999]))}))
+    .sort((a,b)=>a.d-b.d).slice(0,6);
+   return 'Vehicle expiry (soonest first):\n'+rows.map(({v})=>'• '+v.number+'\n  '+expLine('Mulkiya',v.mulkiya)+'\n  '+expLine('Insurance',v.insurance)).join('\n');}
+  const al=alerts();return al.length?'Expiring soon:\n'+al.slice(0,8).map(a=>'• '+a.label+' — '+(a.lines?a.lines.join(', '):a.text)).join('\n'):'Nothing is expiring soon. All good!';}
+ if(/staff|how many|count|driver.*count/.test(q)&&!/salary|fine/.test(q)){
+  if(driver||!canSee('staffcount'))return 'Staff count is not available for your login.';
+  const c=r=>S.staff.filter(s=>s.role===r).length;
+  return 'Total staff: '+S.staff.length+'\nOwner: '+c('Owner')+' · Admin: '+c('Admin')+' · Manager: '+c('Manager')+' · Driver: '+c('Driver')+' · Helper: '+c('Helper');}
+ if(/fine/.test(q)){
+  if(person){if(driver&&person.id!==S.me.id)return 'You can only see your own fine.';
+   if(!driver&&!canSee('fine'))return 'Fine details are not available for your login.';
+   const rows=S.expenses.filter(e=>e.type==='fine'&&e.personId===person.id&&fineBal(e)>0);
+   return person.name+' fine total: '+AED(aiFineOf(person))+(rows.length?'\n'+rows.map((e,i)=>(i+1)+'. '+e.date+' · Fine '+AED(e.amount)+' · Innovation Fee '+AED(fineFee(e))+' · Balance '+AED(fineBal(e))).join('\n'):'\nNo fine balance.');}
+  if(driver){const me=S.staff.find(s=>s.id===S.me.id)||S.me;return 'Your fine total: '+AED(aiFineOf(me));}
+  if(!canSee('fine'))return 'Fine details are not available for your login.';
+  const people=S.staff.map(p=>({p,b:aiFineOf(p)})).filter(x=>x.b>0).sort((a,b)=>b.b-a.b);
+  const total=sum(people,x=>x.b);
+  if(/who/.test(q))return people.length?'Staff with fine:\n'+people.map(x=>'• '+x.p.name+' — '+AED(x.b)).join('\n'):'Nobody has a fine balance.';
+  return 'Fine total: '+AED(total)+(people.length?'\n'+people.map(x=>'• '+x.p.name+' — '+AED(x.b)).join('\n'):'');}
+ if(/salary/.test(q)){
+  if(person||driver){const p=driver?(S.staff.find(s=>s.id===S.me.id)||S.me):person;
+   if(driver&&person&&person.id!==S.me.id)return 'You can only see your own salary.';
+   if(!driver&&!canSee('salary'))return 'Salary details are not available for your login.';
+   return p.name+' salary: '+AED(p.salary)+' per month.';}
+  if(!canSee('salary'))return 'Salary details are not available for your login.';
+  return 'Total salary for '+S.staff.length+' staff: '+AED(sum(S.staff,s=>s.salary))+' per month.';}
+ if(/trip/.test(q)){if(!driver&&!canSee('trip'))return 'Trip details are not available for your login.';
+  const tr=S.trips.filter(x=>inMonth(x.date));
+  return (driver?'Your trip earn':'Trip earn')+' in '+monthName+': '+AED(sum(tr,x=>x.rate||0))+' ('+tr.length+' trips).';}
+ if(/expense|fuel|spend/.test(q)){if(!driver&&!canSee('expense'))return 'Expense details are not available for your login.';
+  const ex=S.expenses.filter(e=>inMonth(e.date));
+  const et=ty=>sum(ex.filter(e=>ty.includes(e.type)),e=>e.amount);
+  return 'Expense in '+monthName+': '+AED(et(['fuel','maintenance','room','salik','parking','other']))+'\nFuel: '+AED(et(['fuel']));}
+ if(/advance/.test(q)){if(driver){const me=S.me;return 'Your advance in '+monthName+': '+AED(sum(S.expenses.filter(e=>e.type==='advance'&&e.personId===me.id&&inMonth(e.date)),e=>e.amount));}
+  if(!canSee('advance'))return 'Advance details are not available for your login.';
+  return 'Advance in '+monthName+': '+dashTotal('advance');}
+ if(/vehicle/.test(q))return 'Total vehicles: '+S.vehicles.length+(S.vehicles.length?'\n'+S.vehicles.slice(0,8).map(v=>'• '+v.number+' · '+v.type).join('\n'):'');
+ if(/hello|hi\b|hey/.test(q))return 'Hello '+S.me.name+'! Ask me: total salary, fine total, expiry soon, trip earn this month.';
+ return 'Sorry, I did not understand. Try one of these:\n• Total salary\n• Fine total\n• Who has fine?\n• Expiry soon\n• Trip earn this month\n• Staff count';}
+
 boot();
 </script>
 </body></html>
