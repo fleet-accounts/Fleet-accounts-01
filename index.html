@@ -344,8 +344,36 @@ function tripCard(x){const mine=S.me.role==='Driver';
  ${x.photo?`<br><img class="doc" src="${x.photo}">`:''}</div>
  <div>${(mine?x.rate==null&&!x.cashHidden:(canEdit('trip')||S.me.canApprove))?`<button class="small ghost" onclick="tripForm('${x.id}')">${t('edit')}</button>
  <button class="small danger" onclick="del('trips','${x.id}')">${t('del')}</button>`:''}</div></div></div>`;}
-function tripsView(){const list=S.trips.filter(x=>inMonth(x.date));
+let showRates=false;
+function rateCanEdit(){return S.me.role==='Admin'||canEdit('trip')||S.me.canApprove;}
+function ratesView(){const list=[...(S.rates||[])].sort((a,b)=>(a.from+a.to).localeCompare(b.from+b.to));
+ return `<button class="btn2" onclick="showRates=false;render()">← ${t('back')}</button>
+ <h2>Customer Rate List (${list.length})</h2>
+ ${rateCanEdit()?`<div style="margin:12px"><button class="btn" onclick="rateForm()">+ Add Rate</button></div>`:''}
+ ${list.map(r=>`<div class="card"><div class="row"><div class="grow"><b>${esc(r.from)} → ${esc(r.to)}</b><br>
+ <span class="muted">${r.customer?esc(r.customer)+' · ':''}</span><b>${AED(r.rate)}</b></div>
+ ${rateCanEdit()?`<div><button class="small ghost" onclick="rateForm('${r.id}')">${t('edit')}</button>
+ <button class="small danger" onclick="del('rates','${r.id}')">${t('del')}</button></div>`:''}</div></div>`).join('')
+ ||'<div class="card">No rates yet. Add From, To and Rate.</div>'}`;}
+function rateForm(id){const r=(S.rates||[]).find(x=>x.id===id)||{};
+ sheet(`<h3>${id?t('edit'):t('add')} Rate</h3>
+ <label>From</label><input id="f_rfrom" value="${esc(r.from||'')}">
+ <label>To</label><input id="f_rto" value="${esc(r.to||'')}">
+ <label>Customer / Company (optional)</label><input id="f_rcust" value="${esc(r.customer||'')}">
+ <label>Rate (AED)</label><input id="f_rrate" type="number" value="${r.rate??''}">
+ <div class="err" id="e"></div><button class="btn" onclick="saveRate('${id||''}')">${t('save')}</button>`);}
+async function saveRate(id){if(!$('#f_rfrom').value.trim()||!$('#f_rto').value.trim()||$('#f_rrate').value===''||Number($('#f_rrate').value)<0){$('#e').textContent='From, To and Rate required';return;}
+ try{await api('save',{kind:'rates',item:{id:id||undefined,from:$('#f_rfrom').value,to:$('#f_rto').value,customer:$('#f_rcust').value,rate:$('#f_rrate').value}});
+ closeSheet();await refresh();toast('Saved');}catch(e){$('#e').textContent=e.message;}}
+function suggestRate(){const f=$('#f_from'),to=$('#f_to'),rate=$('#f_rate');if(!f||!to||!rate)return;
+ const cust=($('#f_cust')||{}).value||'';
+ const norm=v=>String(v||'').trim().toLowerCase();
+ const match=(S.rates||[]).find(r=>norm(r.from)===norm(f.value)&&norm(r.to)===norm(to.value)&&(!r.customer||norm(r.customer)===norm(cust)))
+  ||(S.rates||[]).find(r=>norm(r.from)===norm(f.value)&&norm(r.to)===norm(to.value));
+ if(match){rate.value=match.rate;const h=$('#rateHint');if(h)h.textContent='Rate List: '+AED(match.rate);}}
+function tripsView(){if(showRates)return ratesView();const list=S.trips.filter(x=>inMonth(x.date));
  return `<h2>${t('trips')} (${list.length})</h2>
+ ${S.me.role!=='Driver'?`<div style="margin:12px"><button class="btn2" style="width:100%" onclick="showRates=true;render()">Customer Rate List</button></div>`:''}
  ${(S.me.role==='Driver'?S.me.applies&&S.me.applies.trip:(canEdit('trip')||S.me.canApprove))?`<div style="margin:12px"><button class="btn" onclick="tripForm()">+ ${t('add')} Trip</button></div>`:''}
  ${list.map(tripCard).join('')||'<div class="card">No trips this month.</div>'}`;}
 const EXPTYPES=[['fuel','Fuel'],['maintenance','Vehicle maintenance'],['labour','Labour'],['night','Night Duty'],
@@ -372,17 +400,25 @@ function vehicleStatus(v){const ds=['mulkiya','insurance','service'].map(k=>days
  if(ds.some(d=>d<0))return 'expired'; if(ds.some(d=>d<=60))return 'soon'; return 'valid';}
 function vehiclesView(){const q=(window._vq||'').toLowerCase();
  const all=S.vehicles;
+ const todayStr=dubaiToday();
+ const tripToday=v=>{const drvIds=new Set([v.driverId,...S.staff.filter(p=>p.vehicleId===v.id).map(p=>p.id)].filter(Boolean));
+  return S.trips.some(x=>x.date===todayStr&&drvIds.has(x.driverId));};
+ const emptyCount=all.filter(v=>!tripToday(v)).length;
+ const onlyEmpty=window._vempty;
  const soonest=v=>{const ds=['mulkiya','insurance','service'].map(k=>daysLeft(v[k])).filter(d=>d!==null);return ds.length?Math.min(...ds):99999;};
- const list=all.filter(v=>(v.number+' '+nameOf(v.driverId)).toLowerCase().includes(q)).sort((a,b)=>soonest(a)-soonest(b));
+ const list=all.filter(v=>(!onlyEmpty||!tripToday(v))&&(v.number+' '+nameOf(v.driverId)).toLowerCase().includes(q)).sort((a,b)=>soonest(a)-soonest(b));
  const c=s=>all.filter(v=>vehicleStatus(v)===s).length;
  return `<h2>${t('vehicles')}</h2>
  <div class="card"><b>Total Vehicles: ${all.length}</b><br>
  <span class="pill red">Expired: ${c('expired')}</span> <span class="pill amber">Expiring Soon: ${c('soon')}</span>
- <span class="pill green">Valid: ${c('valid')}</span></div>
+ <span class="pill green">Valid: ${c('valid')}</span> <span class="pill amber">Empty Today: ${emptyCount}</span></div>
+ <div class="row" style="margin:12px;gap:8px">
+ <button class="btn2 grow" onclick="window._vempty=false;render()">All Vehicles</button>
+ <button class="btn2 grow" onclick="window._vempty=true;render()">Empty Today (${emptyCount})</button></div>
  <input class="search" placeholder="${t('search')} vehicle no. or driver…" value="${esc(window._vq||'')}"
    oninput="window._vq=this.value;render();const i=document.querySelector('.search');i.focus();i.setSelectionRange(i.value.length,i.value.length)">
  ${canEdit('vehicles')?`<div style="margin:12px"><button class="btn" onclick="vehicleForm()">+ Add Vehicle</button></div>`:''}
- ${list.map(v=>`<div class="card"><b style="font-size:20px">${esc(v.number)}</b><br>
+ ${list.map(v=>`<div class="card"><b style="font-size:20px">${esc(v.number)}</b> <span class="pill ${tripToday(v)?'green':'amber'}">${tripToday(v)?'Trip Today':'Empty Today'}</span><br>
   <span class="muted">${esc(v.type)}${v.driverId?' · '+esc(nameOf(v.driverId)):''}</span>
   ${[['Mulkiya',v.mulkiya],['Insurance',v.insurance],['Service / Oil change',v.service]].map(([l,d])=>
    `<div class="row" style="margin-top:6px"><span class="grow">${l}: ${esc(d||'—')}</span>${expiryBadge(d)}</div>`).join('')}
@@ -390,7 +426,7 @@ function vehiclesView(){const q=(window._vq||'').toLowerCase();
    <button class="btn2 grow" onclick="viewDocs('${v.id}')">View Docs</button>
    ${canEdit('vehicles')?`<button class="btn2 grow" onclick="vehicleForm('${v.id}')">${t('edit')}</button>
    <button class="small danger" onclick="del('vehicles','${v.id}')">${t('del')}</button>`:''}</div></div>`).join('')
-  ||'<div class="card">No vehicles.</div>'}`;}
+  ||`<div class="card">${onlyEmpty?'No empty vehicles today.':'No vehicles.'}</div>`}`;}
 function viewDocs(id){const v=S.vehicles.find(x=>x.id===id);
  const show=(label,doc)=>`<h3>${label}</h3>${!doc?'<p class="muted">No document</p>':
   doc.startsWith('data:application/pdf')?`<a class="btn2" style="display:block;text-align:center" href="${doc}" download="${label}.pdf">Open PDF</a>`
@@ -551,13 +587,13 @@ function tripForm(id){const x=S.trips.find(v=>v.id===id)||{};_photo=x.photo||'';
  const driver=S.me.role==='Driver';
  sheet(`<h3>${id?t('edit'):t('add')} Trip</h3>
  ${driver?'':`<label>Driver</label><select id="f_driver">${personOptions(x.driverId,'trip')}</select>`}
- <label>From</label><input id="f_from" value="${esc(x.from||'')}">
- <label>To</label><input id="f_to" value="${esc(x.to||'')}">
+ <label>From</label><input id="f_from" oninput="suggestRate()" value="${esc(x.from||'')}">
+ <label>To</label><input id="f_to" oninput="suggestRate()" value="${esc(x.to||'')}">
  <label>Date</label><input id="f_date" type="date" value="${esc(x.date||today())}">
  <label>Time</label><input id="f_time" type="time" value="${esc(x.time||'')}">
  ${driver?'<p class="muted">Rate will be set by Admin/Manager.</p>':`
- <label>Rate (AED)</label><input id="f_rate" type="number" value="${x.rate??''}">
- <label>Customer / Company</label><input id="f_cust" value="${esc(x.customer||'')}">
+ <label>Rate (AED)</label><input id="f_rate" type="number" value="${x.rate??''}"><div class="muted" id="rateHint"></div>
+ <label>Customer / Company</label><input id="f_cust" oninput="suggestRate()" value="${esc(x.customer||'')}">
  <label><input type="checkbox" id="f_paid" style="width:auto" ${x.paid?'checked':''}> Paid</label>`}
  <label>Photo</label><input type="file" accept="image/*" onchange="readFile(this,v=>_photo=v)">
  <div class="err" id="e"></div>
